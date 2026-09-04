@@ -11,14 +11,17 @@
             org.postgresql.Driver
         </property>
 
-        <!-- URL de connexion : utiliser IPv6 loopback (::1). Add timeouts to avoid long hangs. -->
         <property name="hibernate.connection.url">
-            jdbc:postgresql://[::1]:5432/gestionsalle?sslmode=disable&amp;connectTimeout=10&amp;socketTimeout=30
+            jdbc:postgresql://127.0.0.1:5432/gestionsalle?sslmode=disable&amp;connectTimeout=10&amp;socketTimeout=30
         </property>
 
-        <!-- Identifiants -->
-        <property name="hibernate.connection.username">postgres</property>
-        <property name="hibernate.connection.password"></property>
+        <property name="hibernate.connection.username">
+            gestion_app
+        </property>
+
+        <property name="hibernate.connection.password">
+            Fanilo12
+        </property>
 
         <!-- Pool de connexions -->
         <property name="hibernate.connection.pool_size">5</property>
@@ -28,7 +31,7 @@
         <property name="hibernate.format_sql">false</property>
         <property name="hibernate.hbm2ddl.auto">validate</property>
 
-        <!-- Les 3 classes mappées -->
+        <!-- Classes mappées -->
         <mapping class="com.gestionsalle.model.Prof"/>
         <mapping class="com.gestionsalle.model.Salle"/>
         <mapping class="com.gestionsalle.model.Occuper"/>
