@@ -3,7 +3,7 @@ pipeline {
 
     tools {
         jdk 'JDK-21'
-        maven 'Maven-3.9'
+        maven 'Maven-3.6.3'
     }
 
     options {
@@ -19,11 +19,13 @@ pipeline {
             defaultValue: false,
             description: 'Deploy the WAR to the Tomcat VM after a successful build'
         )
+
         string(
             name: 'DEPLOY_HOST',
-            defaultValue: 'TOMCAT_VM_IP',
+            defaultValue: '192.168.56.13',
             description: 'IP or DNS name of the Tomcat VM'
         )
+
         string(
             name: 'DEPLOY_USER',
             defaultValue: 'deploy',
@@ -32,6 +34,7 @@ pipeline {
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
@@ -46,22 +49,45 @@ pipeline {
 
         stage('Archive artifact') {
             steps {
-                archiveArtifacts artifacts: 'target/GestionSalleDeClasse.war', fingerprint: true
+                archiveArtifacts(
+                    artifacts: 'target/GestionSalleDeClasse.war',
+                    fingerprint: true
+                )
             }
         }
 
         stage('Deploy to Tomcat') {
             when {
-                expression { params.DEPLOY }
+                expression {
+                    params.DEPLOY
+                }
             }
+
             steps {
                 sshagent(credentials: ['tomcat-deploy-key']) {
                     sh '''
                         set -eu
+
                         WAR="target/GestionSalleDeClasse.war"
                         REMOTE="${DEPLOY_USER}@${DEPLOY_HOST}"
+
+                        echo "======================================"
+                        echo "Déploiement vers ${REMOTE}"
+                        echo "WAR : ${WAR}"
+                        echo "======================================"
+
                         scp "$WAR" "$REMOTE:/tmp/GestionSalleDeClasse.war"
-                        ssh "$REMOTE" 'sudo install -o tomcat -g tomcat -m 0644 /tmp/GestionSalleDeClasse.war /var/lib/tomcat/webapps/GestionSalleDeClasse.war && sudo systemctl restart tomcat'
+
+                        ssh "$REMOTE" '
+                            sudo install \
+                                -o tomcat \
+                                -g tomcat \
+                                -m 0644 \
+                                /tmp/GestionSalleDeClasse.war \
+                                /var/lib/tomcat/webapps/GestionSalleDeClasse.war
+
+                            sudo systemctl restart tomcat
+                        '
                     '''
                 }
             }
@@ -70,7 +96,11 @@ pipeline {
 
     post {
         always {
-            junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
+            junit(
+                allowEmptyResults: true,
+                testResults: 'target/surefire-reports/*.xml'
+            )
+
             cleanWs()
         }
     }
