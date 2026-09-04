@@ -141,127 +141,75 @@ pipeline {
                         echo "Tomcat  : Tomcat 10.1"
                         echo "======================================"
 
-                        /*
-                         * --------------------------------------
-                         * 1. TEST SSH
-                         * --------------------------------------
-                         */
+                        echo ""
+                        echo "1. Test SSH..."
 
-                        echo "1. Test SSH vers VM2..."
+                        ssh -o StrictHostKeyChecking=yes \
+                            "${REMOTE}" \
+                            "hostname && systemctl is-active tomcat10"
 
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "$REMOTE" \
-                            'hostname && systemctl is-active tomcat10'
+                        echo ""
+                        echo "2. Copie du WAR..."
 
+                        scp -o StrictHostKeyChecking=yes \
+                            "${WAR}" \
+                            "${REMOTE}:/tmp/GestionSalleDeClasse.war"
 
-                        /*
-                         * --------------------------------------
-                         * 2. COPIE DU WAR
-                         * --------------------------------------
-                         */
+                        echo ""
+                        echo "3. Vérification du WAR sur VM2..."
 
-                        echo "2. Copie du WAR vers VM2..."
+                        ssh -o StrictHostKeyChecking=yes \
+                            "${REMOTE}" \
+                            "ls -lh /tmp/GestionSalleDeClasse.war"
 
-                        scp \
-                            -o StrictHostKeyChecking=yes \
-                            "$WAR" \
-                            "$REMOTE:/tmp/GestionSalleDeClasse.war"
-
-
-                        /*
-                         * --------------------------------------
-                         * 3. VERIFICATION DU WAR
-                         * --------------------------------------
-                         */
-
-                        echo "3. Vérification du fichier sur VM2..."
-
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "$REMOTE" \
-                            'ls -lh /tmp/GestionSalleDeClasse.war'
-
-
-                        /*
-                         * --------------------------------------
-                         * 4. INSTALLATION DU WAR
-                         * --------------------------------------
-                         */
-
+                        echo ""
                         echo "4. Installation du WAR dans Tomcat 10.1..."
 
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "$REMOTE" \
-                            'sudo install \
-                                -o tomcat \
-                                -g tomcat \
-                                -m 0644 \
-                                /tmp/GestionSalleDeClasse.war \
-                                /opt/tomcat10.1/webapps/GestionSalleDeClasse.war'
+                        ssh -o StrictHostKeyChecking=yes \
+                            "${REMOTE}" \
+                            "sudo /usr/bin/install \
+                            -o tomcat \
+                            -g tomcat \
+                            -m 0644 \
+                            /tmp/GestionSalleDeClasse.war \
+                            /opt/tomcat10.1/webapps/GestionSalleDeClasse.war"
 
-
-                        /*
-                         * --------------------------------------
-                         * 5. REDÉMARRAGE TOMCAT
-                         * --------------------------------------
-                         */
-
+                        echo ""
                         echo "5. Redémarrage de Tomcat 10.1..."
 
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "$REMOTE" \
-                            'sudo systemctl restart tomcat10'
+                        ssh -o StrictHostKeyChecking=yes \
+                            "${REMOTE}" \
+                            "sudo /usr/bin/systemctl restart tomcat10"
 
+                        echo ""
+                        echo "6. Vérification de Tomcat..."
 
-                        /*
-                         * --------------------------------------
-                         * 6. VERIFICATION TOMCAT
-                         * --------------------------------------
-                         */
+                        ssh -o StrictHostKeyChecking=yes \
+                            "${REMOTE}" \
+                            "systemctl is-active --quiet tomcat10"
 
-                        echo "6. Vérification de Tomcat 10.1..."
-
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "$REMOTE" \
-                            'systemctl is-active --quiet tomcat10'
-
-
-                        /*
-                         * --------------------------------------
-                         * 7. VERIFICATION DU WAR
-                         * --------------------------------------
-                         */
-
+                        echo ""
                         echo "7. Vérification du WAR..."
 
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "$REMOTE" \
-                            'test -f /opt/tomcat10.1/webapps/GestionSalleDeClasse.war'
+                        ssh -o StrictHostKeyChecking=yes \
+                            "${REMOTE}" \
+                            "test -f /opt/tomcat10.1/webapps/GestionSalleDeClasse.war"
 
-
-                        /*
-                         * --------------------------------------
-                         * 8. VERIFICATION DE L'APPLICATION
-                         * --------------------------------------
-                         */
-
-                        echo "8. Vérification du déploiement de l'application..."
+                        echo ""
+                        echo "8. Attente du déploiement..."
 
                         sleep 5
 
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "$REMOTE" \
-                            'test -d /opt/tomcat10.1/webapps/GestionSalleDeClasse'
+                        echo ""
+                        echo "9. Vérification de l'application..."
 
+                        ssh -o StrictHostKeyChecking=yes \
+                            "${REMOTE}" \
+                            "test -d /opt/tomcat10.1/webapps/GestionSalleDeClasse"
 
+                        echo ""
                         echo "======================================"
-                        echo "DEPLOIEMENT VM2 TERMINE AVEC SUCCES"
+                        echo "DEPLOIEMENT VM2 REUSSI"
                         echo "======================================"
                     '''
                 }
