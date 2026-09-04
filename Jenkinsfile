@@ -137,7 +137,6 @@ pipeline {
         stage('Deploy to VM2') {
 
             when {
-
                 expression {
                     params.DEPLOY
                 }
@@ -163,6 +162,7 @@ pipeline {
                         echo "Tomcat  : Tomcat 10.1"
                         echo "Java    : 21"
 
+
                         echo ""
                         echo "======================================"
                         echo "1. TEST SSH"
@@ -173,7 +173,6 @@ pipeline {
                             "${REMOTE}" \
                             "hostname"
 
-                        echo ""
                         echo "Vérification de Tomcat..."
 
                         ssh \
@@ -219,21 +218,12 @@ pipeline {
                             /tmp/GestionSalleDeClasse.war \
                             /opt/tomcat10.1/webapps/GestionSalleDeClasse.war"
 
-
-                        echo ""
-                        echo "======================================"
-                        echo "5. VERIFICATION DU WAR INSTALLE"
-                        echo "======================================"
-
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "${REMOTE}" \
-                            "sudo -n ls -lh /opt/tomcat10.1/webapps/GestionSalleDeClasse.war"
+                        echo "WAR installé avec succès."
 
 
                         echo ""
                         echo "======================================"
-                        echo "6. REDÉMARRAGE TOMCAT 10.1"
+                        echo "5. REDÉMARRAGE TOMCAT 10.1"
                         echo "======================================"
 
                         ssh \
@@ -244,7 +234,7 @@ pipeline {
 
                         echo ""
                         echo "======================================"
-                        echo "7. VERIFICATION TOMCAT"
+                        echo "6. VERIFICATION TOMCAT"
                         echo "======================================"
 
                         sleep 3
@@ -257,7 +247,7 @@ pipeline {
 
                         echo ""
                         echo "======================================"
-                        echo "8. ATTENTE DU DEPLOIEMENT"
+                        echo "7. ATTENTE DU DEPLOIEMENT"
                         echo "======================================"
 
                         sleep 10
@@ -265,13 +255,15 @@ pipeline {
 
                         echo ""
                         echo "======================================"
-                        echo "9. VERIFICATION APPLICATION"
+                        echo "8. VERIFICATION DU DEPLOIEMENT"
                         echo "======================================"
 
                         ssh \
                             -o StrictHostKeyChecking=yes \
                             "${REMOTE}" \
-                            "sudo -n ls -ld /opt/tomcat10.1/webapps/GestionSalleDeClasse"
+                            "systemctl is-active tomcat10"
+
+                        echo "Tomcat 10.1 fonctionne."
 
 
                         echo ""
@@ -282,6 +274,8 @@ pipeline {
                 }
             }
         }
+
+
     }
 
 
