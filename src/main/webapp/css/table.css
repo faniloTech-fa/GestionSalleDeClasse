@@ -1,0 +1,478 @@
+/* ==========================================
+   STYLES DES TABLEAUX - GESTION DES SALLES
+   Design professionnel - 3 couleurs principales
+   Ergonomie : Bastien & Scapin
+   ========================================== */
+
+/* Variables de couleurs professionnelles */
+:root {
+    --primary: #1a1a2e;        /* Bleu foncé presque noir - Principal */
+    --secondary: #6c757d;      /* Gris professionnel - Secondaire */
+    --accent: #e9ecef;         /* Gris clair - Accent */
+    --white: #ffffff;
+    --border: #dee2e6;
+    --text-primary: #212529;
+    --text-secondary: #495057;
+    --text-muted: #6c757d;
+    --hover-bg: #f8f9fa;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+    --radius: 4px;
+    --radius-md: 6px;
+    --spacing-xs: 8px;
+    --spacing-sm: 16px;
+    --spacing-md: 24px;
+    --spacing-lg: 32px;
+    --spacing-xl: 48px;
+    --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --transition: 0.2s ease;
+}
+
+/* ========== FIL D'ARIANE ========== */
+.breadcrumb {
+    background: var(--white);
+    padding: var(--spacing-xs) 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.breadcrumb-list {
+    list-style: none;
+    display: flex;
+    gap: var(--spacing-xs);
+    align-items: center;
+    margin: 0;
+    padding: 0;
+}
+
+.breadcrumb-item {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.breadcrumb-item + .breadcrumb-item::before {
+    content: "/";
+    margin-right: var(--spacing-xs);
+    color: var(--border);
+}
+
+.breadcrumb-item a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color var(--transition);
+}
+
+.breadcrumb-item a:hover {
+    color: var(--primary);
+}
+
+.breadcrumb-item.active {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+/* ========== BARRE D'ACTIONS ========== */
+.action-bar {
+    background: var(--white);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: var(--spacing-md);
+}
+
+.action-bar-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+}
+
+/* ========== BOUTONS ========== */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+    text-decoration: none;
+    font-family: var(--font-family);
+    line-height: 1.5;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: var(--white);
+    border-color: var(--primary);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background: #16213e;
+    border-color: #16213e;
+    box-shadow: var(--shadow-md);
+}
+
+.btn-secondary {
+    background: var(--white);
+    color: var(--text-primary);
+    border-color: var(--border);
+}
+
+.btn-secondary:hover,
+.btn-secondary:focus {
+    background: var(--hover-bg);
+    border-color: var(--secondary);
+}
+
+/* ========== ZONE DE RECHERCHE ========== */
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    position: relative;
+}
+
+.search-label {
+    font-weight: 500;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.search-input {
+    padding: 8px 32px 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.875rem;
+    width: 280px;
+    transition: border-color var(--transition), box-shadow var(--transition);
+    font-family: var(--font-family);
+    color: var(--text-primary);
+}
+
+.search-input:focus {
+    border-color: var(--primary);
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(26, 26, 46, 0.1);
+}
+
+.search-input::placeholder {
+    color: var(--text-muted);
+}
+
+.btn-clear-search {
+    position: absolute;
+    right: 8px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 4px;
+    transition: color var(--transition);
+    line-height: 1;
+}
+
+.btn-clear-search:hover {
+    color: var(--text-primary);
+}
+
+/* ========== COMPTEUR DE RÉSULTATS ========== */
+.results-counter {
+    margin-bottom: var(--spacing-xs);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.results-counter span {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* ========== CONTENEUR DE TABLEAU ========== */
+.table-container {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow-x: auto;
+    margin-bottom: var(--spacing-md);
+}
+
+/* ========== TABLEAU DE DONNÉES ========== */
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.data-table caption {
+    caption-side: top;
+    font-weight: 500;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    text-align: left;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+}
+
+.data-table thead {
+    background: var(--primary);
+}
+
+.data-table th {
+    color: var(--white);
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 500;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    border-bottom: 2px solid var(--primary);
+}
+
+.sort-btn {
+    background: none;
+    border: none;
+    color: var(--white);
+    cursor: pointer;
+    font-weight: 500;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 0;
+    transition: opacity var(--transition);
+    font-family: var(--font-family);
+}
+
+.sort-btn:hover {
+    opacity: 0.8;
+}
+
+.data-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-primary);
+    vertical-align: middle;
+}
+
+.data-table tbody tr {
+    transition: background-color var(--transition);
+}
+
+.data-table tbody tr:hover {
+    background-color: var(--hover-bg);
+}
+
+/* Suppression des couleurs alternées pour un look plus sobre */
+.data-table tbody tr:nth-child(even) {
+    background-color: transparent;
+}
+
+.data-table tbody tr:nth-child(even):hover {
+    background-color: var(--hover-bg);
+}
+
+/* ========== BADGE POUR LE CODE ========== */
+.badge-code {
+    background: var(--accent);
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-family: 'SF Mono', 'Monaco', 'Menlo', 'Consolas', monospace;
+    font-weight: 500;
+    font-size: 0.8rem;
+    color: var(--primary);
+    border: 1px solid var(--border);
+}
+
+/* ========== BADGE POUR LE GRADE ========== */
+.grade-badge {
+    padding: 2px 10px;
+    border-radius: 3px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    display: inline-block;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+/* Style unifié pour tous les grades */
+.grade-badge[class*="grade-"] {
+    background: var(--accent);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+}
+
+/* ========== CELLULE D'ACTIONS ========== */
+.actions-cell {
+    display: flex;
+    gap: var(--spacing-xs);
+    flex-wrap: wrap;
+}
+
+.btn-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border-radius: var(--radius);
+    font-size: 0.8rem;
+    text-decoration: none;
+    transition: all var(--transition);
+    font-weight: 500;
+    border: 1px solid transparent;
+}
+
+.btn-edit {
+    background: var(--white);
+    color: var(--text-primary);
+    border-color: var(--border);
+}
+
+.btn-edit:hover {
+    background: var(--primary);
+    color: var(--white);
+    border-color: var(--primary);
+}
+
+.btn-delete {
+    background: var(--white);
+    color: var(--text-primary);
+    border-color: var(--border);
+}
+
+.btn-delete:hover {
+    background: #dc3545;
+    color: var(--white);
+    border-color: #dc3545;
+}
+
+/* ========== ÉTAT VIDE ========== */
+.empty-state {
+    text-align: center;
+    padding: var(--spacing-xl) var(--spacing-sm) !important;
+}
+
+.empty-icon {
+    font-size: 2rem;
+    display: block;
+    margin-bottom: var(--spacing-xs);
+    opacity: 0.5;
+}
+
+.empty-message p {
+    color: var(--text-muted);
+    margin-bottom: var(--spacing-sm);
+    font-size: 0.9rem;
+}
+
+/* ========== PAGINATION ========== */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--spacing-xs);
+    margin-top: var(--spacing-md);
+}
+
+.btn-page {
+    padding: 6px 12px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all var(--transition);
+    font-weight: 500;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-family: var(--font-family);
+}
+
+.btn-page:hover:not(:disabled) {
+    background: var(--primary);
+    color: var(--white);
+    border-color: var(--primary);
+}
+
+.btn-page:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.page-info {
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: 0.8rem;
+}
+
+/* ========== LIEN RETOUR ========== */
+.back-link {
+    color: var(--secondary);
+    text-decoration: none;
+    font-size: 0.875rem;
+    transition: color var(--transition);
+}
+
+.back-link:hover {
+    color: var(--white);
+}
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 768px) {
+    .action-bar-content {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .search-box {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .search-input {
+        width: 100%;
+    }
+    
+    .actions-cell {
+        flex-direction: column;
+    }
+    
+    .btn-action {
+        justify-content: center;
+    }
+    
+    .data-table {
+        font-size: 0.8rem;
+    }
+    
+    .data-table th,
+    .data-table td {
+        padding: 8px 10px;
+    }
+    
+    .data-table th {
+        font-size: 0.7rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .data-table {
+        font-size: 0.75rem;
+    }
+    
+    .btn {
+        width: 100%;
+        justify-content: center;
+        font-size: 0.8rem;
+    }
+    
+    .btn-action {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+    }
+}

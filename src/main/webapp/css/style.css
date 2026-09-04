@@ -1,0 +1,378 @@
+/* ==========================================
+   STYLES PRINCIPAUX - GESTION DES SALLES
+   Design professionnel épuré
+   Critères ergonomiques : Bastien & Scapin
+   ========================================== */
+
+/* Variables CSS - Palette professionnelle 3 couleurs */
+:root {
+    /* Couleurs principales */
+    --primary-color: #1a1a2e;      /* Bleu foncé presque noir */
+    --primary-hover: #16213e;      /* Version plus foncée pour hover */
+    --secondary-color: #6c757d;    /* Gris professionnel */
+    --accent-color: #e9ecef;       /* Gris clair pour accents */
+    
+    /* Couleurs système */
+    --danger-color: #dc3545;
+    --success-color: #198754;
+    --warning-color: #ffc107;
+    
+    /* Textes */
+    --dark-text: #212529;
+    --medium-text: #495057;
+    --light-text: #6c757d;
+    
+    /* Fonds */
+    --light-bg: #f8f9fa;
+    --white: #ffffff;
+    
+    /* Bordures */
+    --border-color: #dee2e6;
+    
+    /* Ombres */
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+    
+    /* Arrondis */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    
+    /* Espacements */
+    --spacing-xs: 8px;
+    --spacing-sm: 16px;
+    --spacing-md: 24px;
+    --spacing-lg: 32px;
+    --spacing-xl: 48px;
+    
+    /* Police */
+    --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    
+    /* Transitions */
+    --transition: 0.2s ease;
+}
+
+/* Reset et styles de base */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: var(--font-family);
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--dark-text);
+    background-color: var(--light-bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Conteneur principal */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 var(--spacing-sm);
+}
+
+/* Lien d'évitement pour navigation clavier */
+.skip-link {
+    position: absolute;
+    top: -40px;
+    left: 0;
+    background: var(--primary-color);
+    color: var(--white);
+    padding: 8px;
+    z-index: 100;
+    transition: top 0.3s;
+    font-size: 0.875rem;
+    text-decoration: none;
+}
+
+.skip-link:focus {
+    top: 0;
+}
+
+/* ========== EN-TÊTE PRINCIPAL ========== */
+.main-header {
+    background: var(--primary-color);
+    color: var(--white);
+    padding: var(--spacing-lg) 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.app-title {
+    font-size: 1.75rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    letter-spacing: -0.5px;
+}
+
+.icon {
+    font-size: 1.5rem;
+    opacity: 0.9;
+}
+
+.app-subtitle {
+    font-size: 0.9rem;
+    opacity: 0.7;
+    margin-left: calc(1.5rem + var(--spacing-xs));
+    font-weight: 400;
+}
+
+/* ========== NAVIGATION ========== */
+.main-nav {
+    background: var(--white);
+    border-bottom: 1px solid var(--border-color);
+    padding: var(--spacing-sm) 0;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+}
+
+.nav-list {
+    list-style: none;
+    display: flex;
+    gap: var(--spacing-sm);
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.nav-item {
+    flex: 1;
+    min-width: 200px;
+    max-width: 300px;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-sm);
+    text-decoration: none;
+    color: var(--dark-text);
+    border-radius: var(--radius-sm);
+    transition: all var(--transition);
+    border: 1px solid transparent;
+}
+
+.nav-link:hover,
+.nav-link:focus {
+    background: var(--light-bg);
+    border-color: var(--border-color);
+}
+
+.nav-link:focus {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+.nav-icon {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.nav-text {
+    font-size: 0.95rem;
+    font-weight: 500;
+    display: block;
+}
+
+.nav-description {
+    font-size: 0.8rem;
+    color: var(--medium-text);
+    display: block;
+}
+
+/* ========== CONTENU PRINCIPAL ========== */
+.main-content {
+    flex: 1;
+    padding: var(--spacing-lg) 0;
+}
+
+/* Section de bienvenue */
+.welcome-section {
+    text-align: center;
+    margin-bottom: var(--spacing-xl);
+}
+
+.section-title {
+    font-size: 1.75rem;
+    color: var(--dark-text);
+    margin-bottom: var(--spacing-xs);
+    font-weight: 600;
+}
+
+.welcome-text {
+    font-size: 1rem;
+    color: var(--medium-text);
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.6;
+}
+
+/* Grille de cartes */
+.cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: var(--spacing-md);
+    margin-top: var(--spacing-md);
+}
+
+/* Cartes individuelles */
+.card {
+    background: var(--white);
+    border-radius: var(--radius-md);
+    padding: var(--spacing-md);
+    border: 1px solid var(--border-color);
+    transition: all var(--transition);
+}
+
+.card:hover {
+    border-color: var(--primary-color);
+    box-shadow: var(--shadow-md);
+}
+
+.card-title {
+    font-size: 1.25rem;
+    color: var(--primary-color);
+    margin-bottom: var(--spacing-xs);
+    font-weight: 600;
+}
+
+.card-description {
+    color: var(--medium-text);
+    margin-bottom: var(--spacing-sm);
+    line-height: 1.5;
+    font-size: 0.9rem;
+}
+
+.card-link {
+    display: inline-block;
+    background: var(--primary-color);
+    color: var(--white);
+    padding: 8px 16px;
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+    font-size: 0.875rem;
+    transition: background var(--transition);
+}
+
+.card-link:hover,
+.card-link:focus {
+    background: var(--primary-hover);
+}
+
+.card-link:focus {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* Informations techniques */
+.tech-info {
+    margin-top: var(--spacing-xl);
+    text-align: center;
+}
+
+.tech-stack {
+    display: flex;
+    gap: var(--spacing-xs);
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.badge {
+    background: var(--accent-color);
+    color: var(--dark-text);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    border: 1px solid var(--border-color);
+}
+
+/* ========== PIED DE PAGE ========== */
+.main-footer {
+    background: var(--primary-color);
+    color: var(--white);
+    padding: var(--spacing-sm) 0;
+    margin-top: auto;
+    font-size: 0.875rem;
+}
+
+.main-footer .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.accessibility-btn {
+    background: transparent;
+    color: var(--white);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: all var(--transition);
+}
+
+.accessibility-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* ========== RESPONSIVE DESIGN ========== */
+@media (max-width: 768px) {
+    .app-title {
+        font-size: 1.5rem;
+    }
+    
+    .nav-list {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .nav-item {
+        width: 100%;
+        max-width: 100%;
+    }
+    
+    .cards-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .main-footer .container {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .app-title {
+        font-size: 1.25rem;
+    }
+    
+    .icon {
+        font-size: 1.25rem;
+    }
+    
+    .main-header {
+        padding: var(--spacing-md) 0;
+    }
+    
+    .section-title {
+        font-size: 1.5rem;
+    }
+}

@@ -1,0 +1,432 @@
+/* ==========================================
+   STYLES DES OCCUPATIONS
+   Design professionnel - Palette sobre
+   ========================================== */
+
+/* Barre de statistiques */
+.stats-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-sm);
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+}
+
+.stats-summary {
+    display: flex;
+    gap: var(--spacing-sm);
+}
+
+.stat-item {
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 3px;
+    background: var(--accent-color);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+}
+
+.stat-occupe {
+    color: var(--text-primary);
+}
+
+.stat-libre {
+    color: var(--text-muted);
+}
+
+/* Filtres rapides */
+.filter-chips {
+    display: flex;
+    gap: var(--spacing-xs);
+    flex-wrap: wrap;
+}
+
+.filter-chip {
+    padding: 6px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    background: var(--white);
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: all var(--transition);
+    font-weight: 500;
+    color: var(--text-secondary);
+    font-family: var(--font-family);
+}
+
+.filter-chip:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.filter-chip.active {
+    background: var(--primary-color);
+    color: var(--white);
+    border-color: var(--primary-color);
+}
+
+/* Lignes du tableau */
+.row-occupe {
+    border-left: 3px solid var(--border-color);
+}
+
+.row-libere {
+    border-left: 3px solid var(--secondary-color);
+    opacity: 0.65;
+    background-color: var(--light-bg);
+}
+
+.row-libere:hover {
+    opacity: 0.8;
+}
+
+/* Informations du professeur */
+.prof-info {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.prof-avatar {
+    font-size: 1.25rem;
+    opacity: 0.7;
+}
+
+.prof-grade {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+/* Informations de la salle */
+.salle-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.salle-designation {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+/* Badge de date */
+.date-badge {
+    background: var(--accent-color);
+    padding: 3px 8px;
+    border-radius: 3px;
+    color: var(--text-primary);
+    font-weight: 500;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    border: 1px solid var(--border-color);
+}
+
+/* Plage horaire */
+.time-range {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.time-start,
+.time-end {
+    font-weight: 500;
+    white-space: nowrap;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+}
+
+.time-separator {
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+/* Badges de statut */
+.status-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 3px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    margin-bottom: var(--spacing-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.status-occupe {
+    background: var(--accent-color);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+}
+
+.status-libre {
+    background: var(--light-bg);
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+}
+
+/* Bouton de libération */
+.toggle-form {
+    margin-top: var(--spacing-xs);
+}
+
+.btn-liberer {
+    background: var(--white);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    padding: 4px 10px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 500;
+    transition: all var(--transition);
+    font-family: var(--font-family);
+}
+
+.btn-liberer:hover {
+    background: var(--primary-color);
+    color: var(--white);
+    border-color: var(--primary-color);
+}
+
+/* Groupe d'horaires dans le formulaire */
+.time-group {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: var(--spacing-sm);
+    align-items: end;
+}
+
+.time-separator-vertical {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    color: var(--text-muted);
+    padding-bottom: 28px;
+}
+
+/* Résumé de l'occupation */
+.occupation-summary {
+    background: var(--light-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: var(--spacing-sm);
+    margin: var(--spacing-sm) 0;
+}
+
+.summary-title {
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    margin-bottom: var(--spacing-xs);
+    padding-bottom: var(--spacing-xs);
+    border-bottom: 1px solid var(--border-color);
+    font-weight: 600;
+}
+
+.summary-content p {
+    margin: 6px 0;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+
+.summary-content span {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+/* Checkbox group */
+.checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.form-checkbox {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: var(--primary-color);
+}
+
+.checkbox-label {
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text-primary);
+    font-size: 0.9rem;
+}
+
+/* Alertes */
+.alert {
+    padding: var(--spacing-sm);
+    border-radius: var(--radius-sm);
+    margin-bottom: var(--spacing-sm);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    font-size: 0.875rem;
+}
+
+.alert-warning {
+    background: var(--light-bg);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    border-left: 3px solid var(--secondary-color);
+}
+
+/* Liste des conflits */
+.conflicts-list {
+    margin-top: var(--spacing-xs);
+    padding: var(--spacing-sm);
+    background: var(--light-bg);
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--secondary-color);
+    font-size: 0.85rem;
+}
+
+.conflicts-title {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+
+.conflict-item {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    margin: 4px 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .time-group {
+        grid-template-columns: 1fr;
+    }
+    
+    .time-separator-vertical {
+        transform: rotate(90deg);
+        padding: 0;
+    }
+    
+    .stats-bar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .prof-info {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .time-range {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .filter-chips {
+        width: 100%;
+    }
+    
+    .filter-chip {
+        flex: 1;
+        text-align: center;
+    }
+}
+
+.date-range-search {
+    display: grid;
+    grid-template-columns: auto minmax(145px, 1fr) auto minmax(145px, 1fr) auto auto auto;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 100%;
+    padding: 12px;
+    background: var(--light-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+}
+
+.date-filter-input {
+    min-width: 0;
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    font-size: 0.875rem;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.date-filter-input:focus {
+    border-color: var(--primary-color);
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(26, 26, 46, 0.1);
+}
+
+.date-preset,
+.btn-clear-date {
+    min-height: 36px;
+    padding: 7px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-family: var(--font-family);
+    font-size: 0.8rem;
+}
+
+.date-preset:hover,
+.btn-clear-date:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.btn-clear-date {
+    width: 36px;
+    padding: 7px;
+    font-size: 1rem;
+}
+
+.date-range-status {
+    grid-column: 1 / -1;
+    min-height: 1.1em;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-style: italic;
+}
+
+@media (max-width: 768px) {
+    .date-range-search {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .date-range-search .search-label {
+        grid-column: 1 / -1;
+    }
+
+    .date-range-search > span[aria-hidden="true"] {
+        display: none;
+    }
+
+    .date-preset {
+        width: 100%;
+    }
+
+    .btn-clear-date {
+        justify-self: end;
+    }
+}
+
+.date-weekday {
+    display: block;
+    margin-top: 3px;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+}
