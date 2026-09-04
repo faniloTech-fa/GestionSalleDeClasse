@@ -1,3 +1,4 @@
+```groovy
 pipeline {
     agent any
 
@@ -35,12 +36,22 @@ pipeline {
 
     stages {
 
+        /*
+         * ==========================================
+         * 1. CHECKOUT
+         * ==========================================
+         */
         stage('Checkout') {
             steps {
                 checkout scm
             }
         }
 
+        /*
+         * ==========================================
+         * 2. BUILD + TEST
+         * ==========================================
+         */
         stage('Test and package') {
             steps {
                 sh '''
@@ -65,6 +76,11 @@ pipeline {
             }
         }
 
+        /*
+         * ==========================================
+         * 3. VERIFICATION DU WAR
+         * ==========================================
+         */
         stage('Verify WAR') {
             steps {
                 sh '''
@@ -81,6 +97,11 @@ pipeline {
             }
         }
 
+        /*
+         * ==========================================
+         * 4. ARCHIVAGE
+         * ==========================================
+         */
         stage('Archive artifact') {
             steps {
                 archiveArtifacts(
@@ -90,7 +111,13 @@ pipeline {
             }
         }
 
+        /*
+         * ==========================================
+         * 5. DEPLOIEMENT VM2
+         * ==========================================
+         */
         stage('Deploy to VM2') {
+
             when {
                 expression {
                     params.DEPLOY
@@ -98,6 +125,7 @@ pipeline {
             }
 
             steps {
+
                 sshagent(credentials: ['tomcat-deploy-key']) {
 
                     sh '''
@@ -111,14 +139,28 @@ pipeline {
                         echo "======================================"
                         echo "Serveur : ${REMOTE}"
                         echo "WAR     : ${WAR}"
+                        echo "Tomcat  : Tomcat 10.1"
                         echo "======================================"
+
+                        /*
+                         * --------------------------------------
+                         * 1. TEST SSH
+                         * --------------------------------------
+                         */
 
                         echo "1. Test SSH vers VM2..."
 
                         ssh \
                             -o StrictHostKeyChecking=yes \
                             "$REMOTE" \
-                            'hostname && systemctl is-active tomcat9'
+                            'hostname && systemctl is-active tomcat10'
+
+
+                        /*
+                         * --------------------------------------
+                         * 2. COPIE DU WAR
+                         * --------------------------------------
+                         */
 
                         echo "2. Copie du WAR vers VM2..."
 
@@ -127,6 +169,13 @@ pipeline {
                             "$WAR" \
                             "$REMOTE:/tmp/GestionSalleDeClasse.war"
 
+
+                        /*
+                         * --------------------------------------
+                         * 3. VERIFICATION DU WAR
+                         * --------------------------------------
+                         */
+
                         echo "3. Vérification du fichier sur VM2..."
 
                         ssh \
@@ -134,7 +183,14 @@ pipeline {
                             "$REMOTE" \
                             'ls -lh /tmp/GestionSalleDeClasse.war'
 
-                        echo "4. Installation du WAR dans Tomcat..."
+
+                        /*
+                         * --------------------------------------
+                         * 4. INSTALLATION DU WAR
+                         * --------------------------------------
+                         */
+
+                        echo "4. Installation du WAR dans Tomcat 10.1..."
 
                         ssh \
                             -o StrictHostKeyChecking=yes \
@@ -144,28 +200,66 @@ pipeline {
                                 -g tomcat \
                                 -m 0644 \
                                 /tmp/GestionSalleDeClasse.war \
-                                /var/lib/tomcat9/webapps/GestionSalleDeClasse.war'
+                                /opt/tomcat10.1/webapps/GestionSalleDeClasse.war'
 
-                        echo "5. Redémarrage de Tomcat..."
+
+                        /*
+                         * --------------------------------------
+                         * 5. REDÉMARRAGE TOMCAT
+                         * --------------------------------------
+                         */
+
+                        echo "5. Redémarrage de Tomcat 10.1..."
 
                         ssh \
                             -o StrictHostKeyChecking=yes \
                             "$REMOTE" \
-                            'sudo systemctl restart tomcat9'
+                            'sudo systemctl restart tomcat10'
 
-                        echo "6. Vérification de Tomcat..."
+
+                        /*
+                         * --------------------------------------
+                         * 6. VERIFICATION TOMCAT
+                         * --------------------------------------
+                         */
+
+                        echo "6. Vérification de Tomcat 10.1..."
 
                         ssh \
                             -o StrictHostKeyChecking=yes \
                             "$REMOTE" \
-                            'systemctl is-active --quiet tomcat9'
+                            'systemctl is-active --quiet tomcat10'
+
+
+                        /*
+                         * --------------------------------------
+                         * 7. VERIFICATION DU WAR
+                         * --------------------------------------
+                         */
 
                         echo "7. Vérification du WAR..."
 
                         ssh \
                             -o StrictHostKeyChecking=yes \
                             "$REMOTE" \
-                            'test -f /var/lib/tomcat9/webapps/GestionSalleDeClasse.war'
+                            'test -f /opt/tomcat10.1/webapps/GestionSalleDeClasse.war'
+
+
+                        /*
+                         * --------------------------------------
+                         * 8. VERIFICATION DE L'APPLICATION
+                         * --------------------------------------
+                         */
+
+                        echo "8. Vérification du déploiement de l'application..."
+
+                        sleep 5
+
+                        ssh \
+                            -o StrictHostKeyChecking=yes \
+                            "$REMOTE" \
+                            'test -d /opt/tomcat10.1/webapps/GestionSalleDeClasse'
+
 
                         echo "======================================"
                         echo "DEPLOIEMENT VM2 TERMINE AVEC SUCCES"
@@ -176,9 +270,15 @@ pipeline {
         }
     }
 
+    /*
+     * ==========================================
+     * POST BUILD
+     * ==========================================
+     */
     post {
 
         always {
+
             junit(
                 allowEmptyResults: true,
                 testResults: 'target/surefire-reports/*.xml'
@@ -188,11 +288,28 @@ pipeline {
         }
 
         success {
-            echo 'CI/CD réussi : application déployée sur VM2.'
+
+            echo '''
+            ======================================
+            CI/CD TERMINE AVEC SUCCES
+            ======================================
+            Application déployée sur VM2
+            Tomcat : 10.1
+            Java   : 21
+            ======================================
+            '''
         }
 
         failure {
-            echo 'Le pipeline a échoué.'
+
+            echo '''
+            ======================================
+            ECHEC DU PIPELINE
+            ======================================
+            Vérifier les logs Jenkins.
+            ======================================
+            '''
         }
     }
 }
+```
