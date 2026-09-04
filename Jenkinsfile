@@ -1,3 +1,4 @@
+```groovy
 pipeline {
     agent any
 
@@ -14,6 +15,7 @@ pipeline {
     }
 
     parameters {
+
         booleanParam(
             name: 'DEPLOY',
             defaultValue: true,
@@ -41,10 +43,13 @@ pipeline {
          * ==========================================
          */
         stage('Checkout') {
+
             steps {
+
                 checkout scm
             }
         }
+
 
         /*
          * ==========================================
@@ -52,20 +57,26 @@ pipeline {
          * ==========================================
          */
         stage('Test and package') {
+
             steps {
+
                 sh '''
                     set -eu
 
                     echo "======================================"
                     echo "JAVA"
                     echo "======================================"
+
                     java -version
 
+                    echo ""
                     echo "======================================"
                     echo "MAVEN"
                     echo "======================================"
+
                     mvn -version
 
+                    echo ""
                     echo "======================================"
                     echo "BUILD + TEST"
                     echo "======================================"
@@ -75,13 +86,16 @@ pipeline {
             }
         }
 
+
         /*
          * ==========================================
          * 3. VERIFICATION DU WAR
          * ==========================================
          */
         stage('Verify WAR') {
+
             steps {
+
                 sh '''
                     set -eu
 
@@ -92,23 +106,29 @@ pipeline {
                     ls -lh target/GestionSalleDeClasse.war
 
                     test -f target/GestionSalleDeClasse.war
+
+                    echo "WAR valide."
                 '''
             }
         }
 
+
         /*
          * ==========================================
-         * 4. ARCHIVAGE
+         * 4. ARCHIVAGE DU WAR
          * ==========================================
          */
         stage('Archive artifact') {
+
             steps {
+
                 archiveArtifacts(
                     artifacts: 'target/GestionSalleDeClasse.war',
                     fingerprint: true
                 )
             }
         }
+
 
         /*
          * ==========================================
@@ -118,6 +138,7 @@ pipeline {
         stage('Deploy to VM2') {
 
             when {
+
                 expression {
                     params.DEPLOY
                 }
@@ -133,79 +154,126 @@ pipeline {
                         WAR="target/GestionSalleDeClasse.war"
                         REMOTE="${DEPLOY_USER}@${DEPLOY_HOST}"
 
+                        echo ""
                         echo "======================================"
                         echo "DEPLOIEMENT PRE-PRODUCTION"
                         echo "======================================"
+
                         echo "Serveur : ${REMOTE}"
                         echo "WAR     : ${WAR}"
                         echo "Tomcat  : Tomcat 10.1"
+                        echo "Java    : 21"
+
+                        echo ""
+                        echo "======================================"
+                        echo "1. TEST SSH"
                         echo "======================================"
 
-                        echo ""
-                        echo "1. Test SSH..."
-
-                        ssh -o StrictHostKeyChecking=yes \
+                        ssh \
+                            -o StrictHostKeyChecking=yes \
                             "${REMOTE}" \
-                            "hostname && systemctl is-active tomcat10"
+                            "hostname"
 
                         echo ""
-                        echo "2. Copie du WAR..."
+                        echo "Vérification de Tomcat..."
 
-                        scp -o StrictHostKeyChecking=yes \
+                        ssh \
+                            -o StrictHostKeyChecking=yes \
+                            "${REMOTE}" \
+                            "systemctl is-active tomcat10"
+
+
+                        echo ""
+                        echo "======================================"
+                        echo "2. COPIE DU WAR"
+                        echo "======================================"
+
+                        scp \
+                            -o StrictHostKeyChecking=yes \
                             "${WAR}" \
                             "${REMOTE}:/tmp/GestionSalleDeClasse.war"
 
-                        echo ""
-                        echo "3. Vérification du WAR sur VM2..."
 
-                        ssh -o StrictHostKeyChecking=yes \
+                        echo ""
+                        echo "======================================"
+                        echo "3. VERIFICATION DU WAR TEMPORAIRE"
+                        echo "======================================"
+
+                        ssh \
+                            -o StrictHostKeyChecking=yes \
                             "${REMOTE}" \
                             "ls -lh /tmp/GestionSalleDeClasse.war"
 
-                        echo ""
-                        echo "4. Installation du WAR dans Tomcat 10.1..."
 
-                        ssh -o StrictHostKeyChecking=yes \
+                        echo ""
+                        echo "======================================"
+                        echo "4. INSTALLATION DU WAR"
+                        echo "======================================"
+
+                        ssh \
+                            -o StrictHostKeyChecking=yes \
                             "${REMOTE}" \
-                            "sudo /usr/bin/install \
+                            "sudo -n /usr/bin/install \
                             -o tomcat \
                             -g tomcat \
                             -m 0644 \
                             /tmp/GestionSalleDeClasse.war \
                             /opt/tomcat10.1/webapps/GestionSalleDeClasse.war"
 
-                        echo ""
-                        echo "5. Redémarrage de Tomcat 10.1..."
 
-                        ssh -o StrictHostKeyChecking=yes \
+                        echo ""
+                        echo "======================================"
+                        echo "5. VERIFICATION DU WAR INSTALLE"
+                        echo "======================================"
+
+                        ssh \
+                            -o StrictHostKeyChecking=yes \
                             "${REMOTE}" \
-                            "sudo /usr/bin/systemctl restart tomcat10"
+                            "sudo -n ls -lh /opt/tomcat10.1/webapps/GestionSalleDeClasse.war"
+
 
                         echo ""
-                        echo "6. Vérification de Tomcat..."
+                        echo "======================================"
+                        echo "6. REDÉMARRAGE TOMCAT 10.1"
+                        echo "======================================"
 
-                        ssh -o StrictHostKeyChecking=yes \
+                        ssh \
+                            -o StrictHostKeyChecking=yes \
                             "${REMOTE}" \
-                            "systemctl is-active --quiet tomcat10"
+                            "sudo -n /usr/bin/systemctl restart tomcat10"
+
 
                         echo ""
-                        echo "7. Vérification du WAR..."
+                        echo "======================================"
+                        echo "7. VERIFICATION TOMCAT"
+                        echo "======================================"
 
-                        ssh -o StrictHostKeyChecking=yes \
+                        sleep 3
+
+                        ssh \
+                            -o StrictHostKeyChecking=yes \
                             "${REMOTE}" \
-                            "test -f /opt/tomcat10.1/webapps/GestionSalleDeClasse.war"
+                            "systemctl is-active tomcat10"
+
 
                         echo ""
-                        echo "8. Attente du déploiement..."
+                        echo "======================================"
+                        echo "8. ATTENTE DU DEPLOIEMENT"
+                        echo "======================================"
 
-                        sleep 5
+                        sleep 10
+
 
                         echo ""
-                        echo "9. Vérification de l'application..."
+                        echo "======================================"
+                        echo "9. VERIFICATION APPLICATION"
+                        echo "======================================"
 
-                        ssh -o StrictHostKeyChecking=yes \
+                        ssh \
+                            -o StrictHostKeyChecking=yes \
                             "${REMOTE}" \
-                            "test -d /opt/tomcat10.1/webapps/GestionSalleDeClasse"
+                            "sudo -n ls -ld /opt/tomcat10.1/webapps/GestionSalleDeClasse"
+
 
                         echo ""
                         echo "======================================"
@@ -216,6 +284,7 @@ pipeline {
             }
         }
     }
+
 
     /*
      * ==========================================
@@ -234,18 +303,25 @@ pipeline {
             cleanWs()
         }
 
+
         success {
 
             echo '''
             ======================================
             CI/CD TERMINE AVEC SUCCES
             ======================================
-            Application déployée sur VM2
-            Tomcat : 10.1
-            Java   : 21
+
+            Build       : SUCCESS
+            WAR         : Généré
+            VM2         : 192.168.56.13
+            Tomcat      : 10.1
+            Java        : 21
+            Déploiement : SUCCESS
+
             ======================================
             '''
         }
+
 
         failure {
 
@@ -253,9 +329,12 @@ pipeline {
             ======================================
             ECHEC DU PIPELINE
             ======================================
+
             Vérifier les logs Jenkins.
+
             ======================================
             '''
         }
     }
 }
+```
