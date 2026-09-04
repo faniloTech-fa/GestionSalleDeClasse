@@ -16,20 +16,20 @@ pipeline {
     parameters {
         booleanParam(
             name: 'DEPLOY',
-            defaultValue: false,
-            description: 'Deploy the WAR to the Tomcat VM after a successful build'
+            defaultValue: true,
+            description: 'Déployer automatiquement vers la VM de pré-production'
         )
 
         string(
             name: 'DEPLOY_HOST',
             defaultValue: '192.168.56.13',
-            description: 'IP or DNS name of the Tomcat VM'
+            description: 'Adresse IP de la VM de pré-production'
         )
 
         string(
             name: 'DEPLOY_USER',
             defaultValue: 'deploy',
-            description: 'SSH user on the Tomcat VM'
+            description: 'Utilisateur SSH de déploiement'
         )
     }
 
@@ -43,7 +43,41 @@ pipeline {
 
         stage('Test and package') {
             steps {
-                sh 'mvn -B clean test package'
+                sh '''
+                    set -eu
+
+                    echo "======================================"
+                    echo "JAVA"
+                    echo "======================================"
+                    java -version
+
+                    echo "======================================"
+                    echo "MAVEN"
+                    echo "======================================"
+                    mvn -version
+
+                    echo "======================================"
+                    echo "BUILD + TEST"
+                    echo "======================================"
+
+                    mvn -B clean test package
+                '''
+            }
+        }
+
+        stage('Verify WAR') {
+            steps {
+                sh '''
+                    set -eu
+
+                    echo "======================================"
+                    echo "VERIFICATION DU WAR"
+                    echo "======================================"
+
+                    ls -lh target/GestionSalleDeClasse.war
+
+                    test -f target/GestionSalleDeClasse.war
+                '''
             }
         }
 
@@ -56,7 +90,7 @@ pipeline {
             }
         }
 
-        stage('Deploy to Tomcat') {
+        stage('Deploy to VM2') {
             when {
                 expression {
                     params.DEPLOY
@@ -65,6 +99,7 @@ pipeline {
 
             steps {
                 sshagent(credentials: ['tomcat-deploy-key']) {
+
                     sh '''
                         set -eu
 
@@ -72,22 +107,60 @@ pipeline {
                         REMOTE="${DEPLOY_USER}@${DEPLOY_HOST}"
 
                         echo "======================================"
-                        echo "Déploiement vers ${REMOTE}"
-                        echo "WAR : ${WAR}"
+                        echo "DEPLOIEMENT PRE-PRODUCTION"
+                        echo "======================================"
+                        echo "Serveur : ${REMOTE}"
+                        echo "WAR     : ${WAR}"
                         echo "======================================"
 
-                        scp "$WAR" "$REMOTE:/tmp/GestionSalleDeClasse.war"
+                        echo "1. Copie du WAR vers VM2..."
 
-                        ssh "$REMOTE" '
-                            sudo install \
+                        scp \
+                            -o IdentitiesOnly=yes \
+                            -o StrictHostKeyChecking=yes \
+                            "$WAR" \
+                            "$REMOTE:/tmp/GestionSalleDeClasse.war"
+
+                        echo "2. Installation du WAR dans Tomcat..."
+
+                        ssh \
+                            -o IdentitiesOnly=yes \
+                            -o StrictHostKeyChecking=yes \
+                            "$REMOTE" \
+                            'sudo install \
                                 -o tomcat \
                                 -g tomcat \
                                 -m 0644 \
                                 /tmp/GestionSalleDeClasse.war \
-                                /var/lib/tomcat/webapps/GestionSalleDeClasse.war
+                                /var/lib/tomcat9/webapps/GestionSalleDeClasse.war'
 
-                            sudo systemctl restart tomcat
-                        '
+                        echo "3. Redémarrage de Tomcat..."
+
+                        ssh \
+                            -o IdentitiesOnly=yes \
+                            -o StrictHostKeyChecking=yes \
+                            "$REMOTE" \
+                            'sudo systemctl restart tomcat9'
+
+                        echo "4. Vérification de Tomcat..."
+
+                        ssh \
+                            -o IdentitiesOnly=yes \
+                            -o StrictHostKeyChecking=yes \
+                            "$REMOTE" \
+                            'systemctl is-active --quiet tomcat9'
+
+                        echo "5. Vérification du WAR..."
+
+                        ssh \
+                            -o IdentitiesOnly=yes \
+                            -o StrictHostKeyChecking=yes \
+                            "$REMOTE" \
+                            'test -f /var/lib/tomcat9/webapps/GestionSalleDeClasse.war'
+
+                        echo "======================================"
+                        echo "DEPLOIEMENT TERMINE"
+                        echo "======================================"
                     '''
                 }
             }
@@ -95,6 +168,7 @@ pipeline {
     }
 
     post {
+
         always {
             junit(
                 allowEmptyResults: true,
@@ -102,6 +176,14 @@ pipeline {
             )
 
             cleanWs()
+        }
+
+        success {
+            echo 'CI/CD réussi : application déployée sur VM2.'
+        }
+
+        failure {
+            echo 'Le pipeline a échoué.'
         }
     }
 }
