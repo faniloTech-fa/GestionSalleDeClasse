@@ -113,18 +113,30 @@ pipeline {
                         echo "WAR     : ${WAR}"
                         echo "======================================"
 
-                        echo "1. Copie du WAR vers VM2..."
+                        echo "1. Test SSH vers VM2..."
+
+                        ssh \
+                            -o StrictHostKeyChecking=yes \
+                            "$REMOTE" \
+                            'hostname && systemctl is-active tomcat9'
+
+                        echo "2. Copie du WAR vers VM2..."
 
                         scp \
-                            -o IdentitiesOnly=yes \
                             -o StrictHostKeyChecking=yes \
                             "$WAR" \
                             "$REMOTE:/tmp/GestionSalleDeClasse.war"
 
-                        echo "2. Installation du WAR dans Tomcat..."
+                        echo "3. Vérification du fichier sur VM2..."
 
                         ssh \
-                            -o IdentitiesOnly=yes \
+                            -o StrictHostKeyChecking=yes \
+                            "$REMOTE" \
+                            'ls -lh /tmp/GestionSalleDeClasse.war'
+
+                        echo "4. Installation du WAR dans Tomcat..."
+
+                        ssh \
                             -o StrictHostKeyChecking=yes \
                             "$REMOTE" \
                             'sudo install \
@@ -134,32 +146,29 @@ pipeline {
                                 /tmp/GestionSalleDeClasse.war \
                                 /var/lib/tomcat9/webapps/GestionSalleDeClasse.war'
 
-                        echo "3. Redémarrage de Tomcat..."
+                        echo "5. Redémarrage de Tomcat..."
 
                         ssh \
-                            -o IdentitiesOnly=yes \
                             -o StrictHostKeyChecking=yes \
                             "$REMOTE" \
                             'sudo systemctl restart tomcat9'
 
-                        echo "4. Vérification de Tomcat..."
+                        echo "6. Vérification de Tomcat..."
 
                         ssh \
-                            -o IdentitiesOnly=yes \
                             -o StrictHostKeyChecking=yes \
                             "$REMOTE" \
                             'systemctl is-active --quiet tomcat9'
 
-                        echo "5. Vérification du WAR..."
+                        echo "7. Vérification du WAR..."
 
                         ssh \
-                            -o IdentitiesOnly=yes \
                             -o StrictHostKeyChecking=yes \
                             "$REMOTE" \
                             'test -f /var/lib/tomcat9/webapps/GestionSalleDeClasse.war'
 
                         echo "======================================"
-                        echo "DEPLOIEMENT TERMINE"
+                        echo "DEPLOIEMENT VM2 TERMINE AVEC SUCCES"
                         echo "======================================"
                     '''
                 }
