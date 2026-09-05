@@ -64,6 +64,9 @@
                     pour accéder aux différentes sections.
                 </p>
             </section>
+            <div>
+                <h2>c'est une informations de teste</h2>
+            </div>
 
             <!-- Cartes d'accès rapide -->
             <section aria-label="Accès rapide" class="quick-access">
