@@ -111,7 +111,7 @@
                 <p class="tech-stack">
                     <span class="badge">JSP</span>
                     <span class="badge">Hibernate</span>
-                    <span class="badge">PostgreSQL novina</span>
+                    <span class="badge">PostgreSQL</span>
                 </p>
             </footer>
         </div>

@@ -11,25 +11,24 @@
             org.postgresql.Driver
         </property>
 
-        <property name="hibernate.connection.url">
-            jdbc:postgresql://127.0.0.1:5432/gestionsalle?sslmode=disable&amp;connectTimeout=10&amp;socketTimeout=30
-        </property>
-
-        <property name="hibernate.connection.username">
-            gestion_app
-        </property>
-
-        <property name="hibernate.connection.password">
-            Fanilo12
-        </property>
-
         <!-- Pool de connexions -->
-        <property name="hibernate.connection.pool_size">5</property>
+        <property name="hibernate.connection.pool_size">
+            5
+        </property>
 
-        <!-- Options -->
-        <property name="hibernate.show_sql">true</property>
-        <property name="hibernate.format_sql">false</property>
-        <property name="hibernate.hbm2ddl.auto">validate</property>
+        <!-- Options Hibernate -->
+        <property name="hibernate.show_sql">
+            true
+        </property>
+
+        <property name="hibernate.format_sql">
+            false
+        </property>
+
+        <!-- Vérifie que la structure de la base correspond aux entités -->
+        <property name="hibernate.hbm2ddl.auto">
+            validate
+        </property>
 
         <!-- Classes mappées -->
         <mapping class="com.gestionsalle.model.Prof"/>
