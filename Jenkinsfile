@@ -1,333 +1,225 @@
 pipeline {
+
     agent any
 
-    tools {
-        jdk 'JDK-21'
-        maven 'Maven-3.6.3'
-    }
+    environment {
+        VM2 = '192.168.56.13'
+        VM3 = '192.168.56.14'
 
-    options {
-        skipDefaultCheckout(true)
-        timestamps()
-        disableConcurrentBuilds()
-        buildDiscarder(logRotator(numToKeepStr: '20'))
-    }
+        APP_NAME = 'GestionSalleDeClasse'
+        WAR_NAME = 'GestionSalleDeClasse.war'
 
-    parameters {
-
-        booleanParam(
-            name: 'DEPLOY',
-            defaultValue: true,
-            description: 'Déployer automatiquement vers la VM de pré-production'
-        )
-
-        string(
-            name: 'DEPLOY_HOST',
-            defaultValue: '192.168.56.13',
-            description: 'Adresse IP de la VM de pré-production'
-        )
-
-        string(
-            name: 'DEPLOY_USER',
-            defaultValue: 'deploy',
-            description: 'Utilisateur SSH de déploiement'
-        )
+        TOMCAT_HOME = '/opt/tomcat10.1'
+        DEPLOY_USER = 'deploy'
     }
 
     stages {
 
-        /*
-         * ==========================================
-         * 1. CHECKOUT
-         * ==========================================
-         */
         stage('Checkout') {
-
             steps {
-
+                echo '=== CHECKOUT GITHUB ==='
                 checkout scm
             }
         }
 
-
-        /*
-         * ==========================================
-         * 2. BUILD + TEST
-         * ==========================================
-         */
-        stage('Test and package') {
-
+        stage('Build Maven') {
             steps {
+                echo '=== BUILD MAVEN ==='
 
                 sh '''
-                    set -eu
-
-                    echo "======================================"
-                    echo "JAVA"
-                    echo "======================================"
-
                     java -version
-
-                    echo ""
-                    echo "======================================"
-                    echo "MAVEN"
-                    echo "======================================"
-
                     mvn -version
-
-                    echo ""
-                    echo "======================================"
-                    echo "BUILD + TEST"
-                    echo "======================================"
 
                     mvn -B clean test package
                 '''
             }
         }
 
-
-        /*
-         * ==========================================
-         * 3. VERIFICATION DU WAR
-         * ==========================================
-         */
-        stage('Verify WAR') {
-
+        stage('Archive WAR') {
             steps {
+                echo '=== ARCHIVE WAR ==='
 
-                sh '''
-                    set -eu
-
-                    echo "======================================"
-                    echo "VERIFICATION DU WAR"
-                    echo "======================================"
-
-                    ls -lh target/GestionSalleDeClasse.war
-
-                    test -f target/GestionSalleDeClasse.war
-
-                    echo "WAR valide."
-                '''
+                archiveArtifacts artifacts: 'target/GestionSalleDeClasse.war',
+                                 fingerprint: true
             }
         }
 
-
-        /*
-         * ==========================================
-         * 4. ARCHIVAGE DU WAR
-         * ==========================================
-         */
-        stage('Archive artifact') {
-
+        stage('Deploy PRE-PROD VM2') {
             steps {
 
-                archiveArtifacts(
-                    artifacts: 'target/GestionSalleDeClasse.war',
-                    fingerprint: true
-                )
-            }
-        }
-
-
-        /*
-         * ==========================================
-         * 5. DEPLOIEMENT VM2
-         * ==========================================
-         */
-        stage('Deploy to VM2') {
-
-            when {
-                expression {
-                    params.DEPLOY
-                }
-            }
-
-            steps {
+                echo '=== DEPLOY PRE-PROD VM2 ==='
 
                 sshagent(credentials: ['tomcat-deploy-key']) {
 
                     sh '''
-                        set -eu
+                        set -e
 
-                        WAR="target/GestionSalleDeClasse.war"
-                        REMOTE="${DEPLOY_USER}@${DEPLOY_HOST}"
+                        echo "Arrêt Tomcat VM2..."
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM2} \
+                            "sudo systemctl stop tomcat10"
 
-                        echo ""
-                        echo "======================================"
-                        echo "DEPLOIEMENT PRE-PRODUCTION"
-                        echo "======================================"
+                        echo "Suppression ancienne application..."
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM2} \
+                            "sudo rm -rf ${TOMCAT_HOME}/webapps/${APP_NAME}"
 
-                        echo "Serveur : ${REMOTE}"
-                        echo "WAR     : ${WAR}"
-                        echo "Tomcat  : Tomcat 10.1"
-                        echo "Java    : 21"
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM2} \
+                            "sudo rm -f ${TOMCAT_HOME}/webapps/${WAR_NAME}"
 
+                        echo "Envoi du WAR..."
+                        scp -o StrictHostKeyChecking=no \
+                            target/${WAR_NAME} \
+                            ${DEPLOY_USER}@${VM2}:/tmp/${WAR_NAME}
 
-                        echo ""
-                        echo "======================================"
-                        echo "1. TEST SSH"
-                        echo "======================================"
+                        echo "Installation du WAR..."
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM2} \
+                            "sudo cp /tmp/${WAR_NAME} ${TOMCAT_HOME}/webapps/${WAR_NAME}"
 
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "${REMOTE}" \
-                            "hostname"
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM2} \
+                            "sudo chown tomcat:tomcat ${TOMCAT_HOME}/webapps/${WAR_NAME}"
 
-                        echo "Vérification de Tomcat..."
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM2} \
+                            "sudo chmod 644 ${TOMCAT_HOME}/webapps/${WAR_NAME}"
 
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "${REMOTE}" \
-                            "systemctl is-active tomcat10"
-
-
-                        echo ""
-                        echo "======================================"
-                        echo "2. COPIE DU WAR"
-                        echo "======================================"
-
-                        scp \
-                            -o StrictHostKeyChecking=yes \
-                            "${WAR}" \
-                            "${REMOTE}:/tmp/GestionSalleDeClasse.war"
-
-
-                        echo ""
-                        echo "======================================"
-                        echo "3. VERIFICATION DU WAR TEMPORAIRE"
-                        echo "======================================"
-
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "${REMOTE}" \
-                            "ls -lh /tmp/GestionSalleDeClasse.war"
-
-
-                        echo ""
-                        echo "======================================"
-                        echo "4. INSTALLATION DU WAR"
-                        echo "======================================"
-
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "${REMOTE}" \
-                            "sudo -n /usr/bin/install \
-                            -o tomcat \
-                            -g tomcat \
-                            -m 0644 \
-                            /tmp/GestionSalleDeClasse.war \
-                            /opt/tomcat10.1/webapps/GestionSalleDeClasse.war"
-
-                        echo "WAR installé avec succès."
-
-
-                        echo ""
-                        echo "======================================"
-                        echo "5. REDÉMARRAGE TOMCAT 10.1"
-                        echo "======================================"
-
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "${REMOTE}" \
-                            "sudo -n /usr/bin/systemctl restart tomcat10"
-
-
-                        echo ""
-                        echo "======================================"
-                        echo "6. VERIFICATION TOMCAT"
-                        echo "======================================"
-
-                        sleep 3
-
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "${REMOTE}" \
-                            "systemctl is-active tomcat10"
-
-
-                        echo ""
-                        echo "======================================"
-                        echo "7. ATTENTE DU DEPLOIEMENT"
-                        echo "======================================"
+                        echo "Démarrage Tomcat VM2..."
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM2} \
+                            "sudo systemctl start tomcat10"
 
                         sleep 10
 
+                        echo "Vérification Tomcat VM2..."
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM2} \
+                            "systemctl is-active --quiet tomcat10"
 
-                        echo ""
-                        echo "======================================"
-                        echo "8. VERIFICATION DU DEPLOIEMENT"
-                        echo "======================================"
-
-                        ssh \
-                            -o StrictHostKeyChecking=yes \
-                            "${REMOTE}" \
-                            "systemctl is-active tomcat10"
-
-                        echo "Tomcat 10.1 fonctionne."
-
-
-                        echo ""
-                        echo "======================================"
-                        echo "DEPLOIEMENT VM2 REUSSI"
-                        echo "======================================"
+                        echo "PRE-PROD VM2 déployée."
                     '''
                 }
             }
         }
 
+        stage('Test PRE-PROD VM2') {
+            steps {
 
+                echo '=== TEST PRE-PROD VM2 ==='
+
+                sh '''
+                    set -e
+
+                    echo "Test HTTP de l'application..."
+
+                    HTTP_CODE=$(curl -s -o /dev/null \
+                        -w "%{http_code}" \
+                        --max-time 15 \
+                        http://${VM2}:8080/${APP_NAME}/)
+
+                    echo "HTTP VM2 = ${HTTP_CODE}"
+
+                    if [ "$HTTP_CODE" != "200" ]; then
+                        echo "ERREUR : PRE-PROD VM2 KO"
+                        exit 1
+                    fi
+
+                    echo "PRE-PROD VM2 OK"
+                '''
+            }
+        }
+
+        stage('Deploy PRODUCTION VM3') {
+            steps {
+
+                echo '=== DEPLOY PRODUCTION VM3 ==='
+
+                sshagent(credentials: ['tomcat-deploy-key']) {
+
+                    sh '''
+                        set -e
+
+                        echo "PRE-PROD OK."
+                        echo "Déploiement vers PRODUCTION VM3..."
+
+                        echo "Arrêt Tomcat VM3..."
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM3} \
+                            "sudo systemctl stop tomcat10"
+
+                        echo "Suppression ancienne application..."
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM3} \
+                            "sudo rm -rf ${TOMCAT_HOME}/webapps/${APP_NAME}"
+
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM3} \
+                            "sudo rm -f ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+
+                        echo "Envoi du WAR vers VM3..."
+                        scp -o StrictHostKeyChecking=no \
+                            target/${WAR_NAME} \
+                            ${DEPLOY_USER}@${VM3}:/tmp/${WAR_NAME}
+
+                        echo "Installation du WAR..."
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM3} \
+                            "sudo cp /tmp/${WAR_NAME} ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM3} \
+                            "sudo chown tomcat:tomcat ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM3} \
+                            "sudo chmod 644 ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+
+                        echo "Démarrage Tomcat VM3..."
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM3} \
+                            "sudo systemctl start tomcat10"
+
+                        sleep 10
+
+                        echo "Vérification Tomcat VM3..."
+                        ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${VM3} \
+                            "systemctl is-active --quiet tomcat10"
+
+                        echo "PRODUCTION VM3 déployée."
+                    '''
+                }
+            }
+        }
+
+        stage('Test PRODUCTION VM3') {
+            steps {
+
+                echo '=== TEST PRODUCTION VM3 ==='
+
+                sh '''
+                    set -e
+
+                    HTTP_CODE=$(curl -s -o /dev/null \
+                        -w "%{http_code}" \
+                        --max-time 15 \
+                        http://${VM3}:8080/${APP_NAME}/)
+
+                    echo "HTTP VM3 = ${HTTP_CODE}"
+
+                    if [ "$HTTP_CODE" != "200" ]; then
+                        echo "ERREUR : PRODUCTION VM3 KO"
+                        exit 1
+                    fi
+
+                    echo "PRODUCTION VM3 OK"
+                '''
+            }
+        }
     }
 
-
-    /*
-     * ==========================================
-     * POST BUILD
-     * ==========================================
-     */
     post {
 
-        always {
-
-            junit(
-                allowEmptyResults: true,
-                testResults: 'target/surefire-reports/*.xml'
-            )
-
-            cleanWs()
-        }
-
-
         success {
-
-            echo '''
-            ======================================
-            CI/CD TERMINE AVEC SUCCES
-            ======================================
-
-            Build       : SUCCESS
-            WAR         : Généré
-            VM2         : 192.168.56.13
-            Tomcat      : 10.1
-            Java        : 21
-            Déploiement : SUCCESS
-
-            ======================================
-            '''
+            echo '======================================'
+            echo ' CI/CD TERMINE AVEC SUCCES'
+            echo ' PRE-PROD VM2 : OK'
+            echo ' PRODUCTION VM3 : OK'
+            echo '======================================'
         }
-
 
         failure {
-
-            echo '''
-            ======================================
-            ECHEC DU PIPELINE
-            ======================================
-
-            Vérifier les logs Jenkins.
-
-            ======================================
-            '''
+            echo '======================================'
+            echo ' CI/CD ECHOUE'
+            echo ' La production ne sera déployée que si'
+            echo ' le test PRE-PROD est réussi.'
+            echo '======================================'
         }
     }
 }
-
