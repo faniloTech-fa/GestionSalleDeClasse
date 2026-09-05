@@ -1,347 +1,593 @@
 pipeline {
 
-agent any
+    agent any
 
-environment {
-    VM2 = '192.168.56.13'
-    VM3 = '192.168.56.14'
+    environment {
+        VM2 = '192.168.56.13'
+        VM3 = '192.168.56.14'
 
-    APP_NAME = 'GestionSalleDeClasse'
-    WAR_NAME = 'GestionSalleDeClasse.war'
+        APP_NAME = 'GestionSalleDeClasse'
+        WAR_NAME = 'GestionSalleDeClasse.war'
 
-    TOMCAT_HOME = '/opt/tomcat10.1'
-    DEPLOY_USER = 'deploy'
-}
-
-stages {
-
-    /*
-     * =========================================================
-     * CHECKOUT
-     * =========================================================
-     */
-    stage('Checkout') {
-        steps {
-            echo '=== CHECKOUT GITHUB ==='
-
-            checkout scm
-        }
+        TOMCAT_HOME = '/opt/tomcat10.1'
+        DEPLOY_USER = 'deploy'
     }
 
+    stages {
 
-    /*
-     * =========================================================
-     * BUILD MAVEN
-     * =========================================================
-     */
-    stage('Build Maven') {
-        steps {
-            echo '=== BUILD MAVEN ==='
+        /*
+         * =========================================================
+         * CHECKOUT
+         * =========================================================
+         */
+        stage('Checkout') {
+            steps {
 
-            sh '''
-                set -e
+                echo '=== CHECKOUT GITHUB ==='
 
-                echo "=== VERSION JAVA ==="
-                java -version
-
-                echo "=== VERSION MAVEN ==="
-                mvn -version
-
-                echo "=== BUILD DU PROJET ==="
-                mvn -B clean test package
-
-                echo "=== VERIFICATION DU WAR ==="
-
-                if [ ! -f "target/${WAR_NAME}" ]; then
-                    echo "ERREUR : WAR introuvable !"
-                    exit 1
-                fi
-
-                ls -lh "target/${WAR_NAME}"
-
-                echo "BUILD MAVEN OK"
-            '''
+                checkout scm
+            }
         }
-    }
 
 
-    /*
-     * =========================================================
-     * ARCHIVE WAR
-     * =========================================================
-     */
-    stage('Archive WAR') {
-        steps {
-            echo '=== ARCHIVE WAR ==='
+        /*
+         * =========================================================
+         * BUILD MAVEN
+         * =========================================================
+         */
+        stage('Build Maven') {
+            steps {
 
-            archiveArtifacts artifacts: 'target/GestionSalleDeClasse.war',
-                             fingerprint: true
-        }
-    }
-
-
-    /*
-     * =========================================================
-     * DEPLOY PRE-PROD VM2
-     * =========================================================
-     */
-    stage('Deploy PRE-PROD VM2') {
-        steps {
-
-            echo '=== DEPLOY PRE-PROD VM2 ==='
-
-            sshagent(credentials: ['tomcat-deploy-key']) {
+                echo '=== BUILD MAVEN ==='
 
                 sh '''
                     set -e
 
                     echo "======================================"
-                    echo " DEPLOIEMENT PRE-PROD VM2"
+                    echo " VERSION JAVA"
                     echo "======================================"
 
-                    echo "1. Arrêt Tomcat VM2..."
+                    java -version
 
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM2} \
-                        "sudo systemctl stop tomcat10"
+                    echo "======================================"
+                    echo " VERSION MAVEN"
+                    echo "======================================"
 
-                    echo "2. Suppression ancienne application..."
+                    mvn -version
 
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM2} \
-                        "sudo rm -rf ${TOMCAT_HOME}/webapps/${APP_NAME}"
+                    echo "======================================"
+                    echo " BUILD DU PROJET"
+                    echo "======================================"
 
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM2} \
-                        "sudo rm -f ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+                    mvn -B clean test package
 
-                    echo "3. Suppression ancien WAR temporaire..."
+                    echo "======================================"
+                    echo " VERIFICATION DU WAR"
+                    echo "======================================"
 
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM2} \
-                        "sudo rm -f /tmp/${WAR_NAME}"
+                    if [ ! -f "target/${WAR_NAME}" ]; then
 
-                    echo "4. Envoi du nouveau WAR..."
+                        echo "ERREUR : WAR introuvable !"
 
-                    scp -o StrictHostKeyChecking=no \
-                        target/${WAR_NAME} \
-                        ${DEPLOY_USER}@${VM2}:/tmp/${WAR_NAME}
+                        exit 1
+                    fi
 
-                    echo "5. Vérification du WAR temporaire..."
+                    ls -lh "target/${WAR_NAME}"
 
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM2} \
-                        "ls -lh /tmp/${WAR_NAME}"
+                    echo "BUILD MAVEN OK"
+                '''
+            }
+        }
 
-                    echo "6. Installation du WAR..."
 
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM2} \
-                        "sudo cp /tmp/${WAR_NAME} ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+        /*
+         * =========================================================
+         * ARCHIVE WAR
+         * =========================================================
+         */
+        stage('Archive WAR') {
+            steps {
 
-                    echo "7. Configuration propriétaire..."
+                echo '=== ARCHIVE WAR ==='
 
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM2} \
-                        "sudo chown tomcat:tomcat ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+                archiveArtifacts artifacts: 'target/GestionSalleDeClasse.war',
+                                 fingerprint: true
+            }
+        }
 
-                    echo "8. Configuration permissions..."
 
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM2} \
-                        "sudo chmod 644 ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+        /*
+         * =========================================================
+         * DEPLOY PRE-PROD VM2
+         * =========================================================
+         */
+        stage('Deploy PRE-PROD VM2') {
+            steps {
 
-                    echo "9. Suppression WAR temporaire..."
+                echo '=== DEPLOY PRE-PROD VM2 ==='
 
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM2} \
-                        "rm -f /tmp/${WAR_NAME}"
+                sshagent(credentials: ['tomcat-deploy-key']) {
 
-                    echo "10. Démarrage Tomcat VM2..."
+                    sh '''
+                        set -e
 
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM2} \
-                        "sudo systemctl start tomcat10"
+                        echo "======================================"
+                        echo " DEPLOIEMENT PRE-PROD VM2"
+                        echo "======================================"
 
-                    echo "11. Attente du démarrage de Tomcat..."
+                        echo "1. Vérification connexion VM2..."
 
-                    for i in $(seq 1 12); do
-
-                        if ssh -o StrictHostKeyChecking=no \
+                        ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM2} \
-                            "systemctl is-active --quiet tomcat10"; then
+                            "hostname && whoami"
 
-                            echo "Tomcat VM2 = ACTIVE"
-                            break
-                        fi
+                        echo "2. Arrêt Tomcat VM2..."
 
-                        echo "Tomcat VM2 pas encore prêt... tentative $i/12"
-                        sleep 5
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM2} \
+                            "sudo systemctl stop tomcat10 || true"
 
-                        if [ "$i" -eq 12 ]; then
-                            echo "ERREUR : Tomcat VM2 ne démarre pas !"
-                            exit 1
-                        fi
+                        echo "3. Vérification arrêt Tomcat..."
 
-                    done
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM2} \
+                            "systemctl is-active --quiet tomcat10 && echo 'Tomcat encore actif' || echo 'Tomcat arrêté'"
 
-                    echo "PRE-PROD VM2 déployée avec succès."
-                '''
+                        echo "4. Suppression ancienne application..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM2} \
+                            "sudo rm -rf ${TOMCAT_HOME}/webapps/${APP_NAME}"
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM2} \
+                            "sudo rm -f ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+
+                        echo "5. Suppression ancien WAR temporaire..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM2} \
+                            "sudo rm -f /tmp/${WAR_NAME}"
+
+                        echo "6. Envoi du nouveau WAR vers VM2..."
+
+                        scp -o StrictHostKeyChecking=no \
+                            target/${WAR_NAME} \
+                            ${DEPLOY_USER}@${VM2}:/tmp/${WAR_NAME}
+
+                        echo "7. Vérification du WAR temporaire..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM2} \
+                            "ls -lh /tmp/${WAR_NAME}"
+
+                        echo "8. Installation du WAR..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM2} \
+                            "sudo cp /tmp/${WAR_NAME} ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+
+                        echo "9. Configuration propriétaire..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM2} \
+                            "sudo chown tomcat:tomcat ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+
+                        echo "10. Configuration permissions..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM2} \
+                            "sudo chmod 644 ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+
+                        echo "11. Vérification installation WAR..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM2} \
+                            "ls -lh ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+
+                        echo "12. Suppression WAR temporaire..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM2} \
+                            "sudo rm -f /tmp/${WAR_NAME}"
+
+                        echo "13. Démarrage Tomcat VM2..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM2} \
+                            "sudo systemctl start tomcat10"
+
+                        echo "14. Attente du démarrage de Tomcat..."
+
+                        for i in $(seq 1 24); do
+
+                            if ssh -o StrictHostKeyChecking=no \
+                                ${DEPLOY_USER}@${VM2} \
+                                "systemctl is-active --quiet tomcat10"; then
+
+                                echo "Tomcat VM2 = ACTIVE"
+
+                                break
+                            fi
+
+                            echo "Tomcat VM2 pas encore actif... tentative $i/24"
+
+                            sleep 5
+
+                            if [ "$i" -eq 24 ]; then
+
+                                echo "ERREUR : Tomcat VM2 ne démarre pas !"
+
+                                ssh -o StrictHostKeyChecking=no \
+                                    ${DEPLOY_USER}@${VM2} \
+                                    "sudo systemctl status tomcat10 --no-pager || true"
+
+                                exit 1
+                            fi
+                        done
+
+                        echo "15. Attente du port 8080 VM2..."
+
+                        for i in $(seq 1 24); do
+
+                            if ssh -o StrictHostKeyChecking=no \
+                                ${DEPLOY_USER}@${VM2} \
+                                "ss -lnt | grep -q ':8080 '"; then
+
+                                echo "Port 8080 VM2 = OUVERT"
+
+                                break
+                            fi
+
+                            echo "Port 8080 VM2 pas encore disponible... tentative $i/24"
+
+                            sleep 5
+
+                            if [ "$i" -eq 24 ]; then
+
+                                echo "ERREUR : port 8080 VM2 indisponible !"
+
+                                ssh -o StrictHostKeyChecking=no \
+                                    ${DEPLOY_USER}@${VM2} \
+                                    "ss -lntp | grep 8080 || true"
+
+                                ssh -o StrictHostKeyChecking=no \
+                                    ${DEPLOY_USER}@${VM2} \
+                                    "sudo systemctl status tomcat10 --no-pager || true"
+
+                                ssh -o StrictHostKeyChecking=no \
+                                    ${DEPLOY_USER}@${VM2} \
+                                    "sudo tail -n 100 ${TOMCAT_HOME}/logs/catalina.out || true"
+
+                                exit 1
+                            fi
+                        done
+
+                        echo "======================================"
+                        echo " PRE-PROD VM2 DEMARREE"
+                        echo "======================================"
+                    '''
+                }
             }
         }
-    }
 
 
-    /*
-     * =========================================================
-     * TEST PRE-PROD VM2
-     * =========================================================
-     */
-    stage('Test PRE-PROD VM2') {
-        steps {
+        /*
+         * =========================================================
+         * TEST PRE-PROD VM2
+         * =========================================================
+         */
+        stage('Test PRE-PROD VM2') {
+            steps {
 
-            echo '=== TEST PRE-PROD VM2 ==='
-
-            sh '''
-                set -e
-
-                echo "Test HTTP de l'application VM2..."
-
-                HTTP_CODE=$(curl -s -o /dev/null \
-                    -w "%{http_code}" \
-                    --max-time 15 \
-                    http://${VM2}:8080/${APP_NAME}/)
-
-                echo "HTTP VM2 = ${HTTP_CODE}"
-
-                if [ "$HTTP_CODE" != "200" ]; then
-
-                    echo "======================================"
-                    echo " ERREUR : PRE-PROD VM2 KO"
-                    echo " HTTP CODE = ${HTTP_CODE}"
-                    echo "======================================"
-
-                    exit 1
-                fi
-
-                echo "======================================"
-                echo " PRE-PROD VM2 OK"
-                echo " HTTP = 200"
-                echo "======================================"
-            '''
-        }
-    }
-
-
-    /*
-     * =========================================================
-     * DEPLOY PRODUCTION VM3
-     * =========================================================
-     */
-    stage('Deploy PRODUCTION VM3') {
-        steps {
-
-            echo '=== DEPLOY PRODUCTION VM3 ==='
-
-            sshagent(credentials: ['tomcat-deploy-key']) {
+                echo '=== TEST PRE-PROD VM2 ==='
 
                 sh '''
                     set -e
 
                     echo "======================================"
-                    echo " DEPLOIEMENT PRODUCTION VM3"
+                    echo " TEST HTTP PRE-PROD VM2"
                     echo "======================================"
 
-                    echo "PRE-PROD VM2 validée."
-                    echo "Déploiement autorisé vers VM3."
+                    HTTP_CODE="000"
 
-                    echo "1. Arrêt Tomcat VM3..."
+                    for i in $(seq 1 24); do
 
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM3} \
-                        "sudo systemctl stop tomcat10"
+                        HTTP_CODE=$(curl -s \
+                            -o /dev/null \
+                            -w "%{http_code}" \
+                            --connect-timeout 5 \
+                            --max-time 10 \
+                            http://${VM2}:8080/${APP_NAME}/ || true)
 
-                    echo "2. Suppression ancienne application..."
+                        echo "Tentative HTTP VM2 $i/24 : HTTP = ${HTTP_CODE}"
 
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM3} \
-                        "sudo rm -rf ${TOMCAT_HOME}/webapps/${APP_NAME}"
+                        if [ "$HTTP_CODE" = "200" ]; then
 
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM3} \
-                        "sudo rm -f ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+                            echo "======================================"
+                            echo " PRE-PROD VM2 OK"
+                            echo " HTTP = 200"
+                            echo "======================================"
 
-                    echo "3. Suppression ancien WAR temporaire..."
-
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM3} \
-                        "sudo rm -f /tmp/${WAR_NAME}"
-
-                    echo "4. Envoi du nouveau WAR vers VM3..."
-
-                    scp -o StrictHostKeyChecking=no \
-                        target/${WAR_NAME} \
-                        ${DEPLOY_USER}@${VM3}:/tmp/${WAR_NAME}
-
-                    echo "5. Vérification du WAR temporaire..."
-
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM3} \
-                        "ls -lh /tmp/${WAR_NAME}"
-
-                    echo "6. Installation du WAR..."
-
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM3} \
-                        "sudo cp /tmp/${WAR_NAME} ${TOMCAT_HOME}/webapps/${WAR_NAME}"
-
-                    echo "7. Configuration propriétaire..."
-
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM3} \
-                        "sudo chown tomcat:tomcat ${TOMCAT_HOME}/webapps/${WAR_NAME}"
-
-                    echo "8. Configuration permissions..."
-
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM3} \
-                        "sudo chmod 644 ${TOMCAT_HOME}/webapps/${WAR_NAME}"
-
-                    echo "9. Suppression WAR temporaire..."
-
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM3} \
-                        "rm -f /tmp/${WAR_NAME}"
-
-                    echo "10. Démarrage Tomcat VM3..."
-
-                    ssh -o StrictHostKeyChecking=no \
-                        ${DEPLOY_USER}@${VM3} \
-                        "sudo systemctl start tomcat10"
-
-                    echo "11. Attente du démarrage de Tomcat..."
-
-                    for i in $(seq 1 12); do
-
-                        if ssh -o StrictHostKeyChecking=no \
-                            ${DEPLOY_USER}@${VM3} \
-                            "systemctl is-active --quiet tomcat10"; then
-
-                            echo "Tomcat VM3 = ACTIVE"
                             break
                         fi
 
-                        echo "Tomcat VM3 pas encore prêt... tentative $i/12"
-                        sleep 5
+                        if [ "$i" -eq 24 ]; then
 
-                        if [ "$i" -eq 12 ]; then
-                            echo "ERREUR : Tomcat VM3 ne démarre pas !"
+                            echo "======================================"
+                            echo " ERREUR : PRE-PROD VM2 KO"
+                            echo " HTTP = ${HTTP_CODE}"
+                            echo "======================================"
+
+                            echo "Diagnostic VM2..."
+
+                            ssh -o StrictHostKeyChecking=no \
+                                ${DEPLOY_USER}@${VM2} \
+                                "sudo systemctl status tomcat10 --no-pager || true"
+
+                            ssh -o StrictHostKeyChecking=no \
+                                ${DEPLOY_USER}@${VM2} \
+                                "ss -lntp | grep 8080 || true"
+
+                            ssh -o StrictHostKeyChecking=no \
+                                ${DEPLOY_USER}@${VM2} \
+                                "sudo tail -n 100 ${TOMCAT_HOME}/logs/catalina.out || true"
+
                             exit 1
                         fi
 
+                        sleep 5
                     done
+                '''
+            }
+        }
 
-                    echo "PRODUCTION VM3 déployée avec succès."
+
+        /*
+         * =========================================================
+         * DEPLOY PRODUCTION VM3
+         * =========================================================
+         */
+        stage('Deploy PRODUCTION VM3') {
+            steps {
+
+                echo '=== DEPLOY PRODUCTION VM3 ==='
+
+                sshagent(credentials: ['tomcat-deploy-key']) {
+
+                    sh '''
+                        set -e
+
+                        echo "======================================"
+                        echo " DEPLOIEMENT PRODUCTION VM3"
+                        echo "======================================"
+
+                        echo "PRE-PROD VM2 validée."
+                        echo "Déploiement autorisé vers VM3."
+
+                        echo "1. Vérification connexion VM3..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM3} \
+                            "hostname && whoami"
+
+                        echo "2. Arrêt Tomcat VM3..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM3} \
+                            "sudo systemctl stop tomcat10 || true"
+
+                        echo "3. Vérification arrêt Tomcat VM3..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM3} \
+                            "systemctl is-active --quiet tomcat10 && echo 'Tomcat encore actif' || echo 'Tomcat arrêté'"
+
+                        echo "4. Suppression ancienne application..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM3} \
+                            "sudo rm -rf ${TOMCAT_HOME}/webapps/${APP_NAME}"
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM3} \
+                            "sudo rm -f ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+
+                        echo "5. Suppression ancien WAR temporaire..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM3} \
+                            "sudo rm -f /tmp/${WAR_NAME}"
+
+                        echo "6. Envoi du nouveau WAR vers VM3..."
+
+                        scp -o StrictHostKeyChecking=no \
+                            target/${WAR_NAME} \
+                            ${DEPLOY_USER}@${VM3}:/tmp/${WAR_NAME}
+
+                        echo "7. Vérification du WAR temporaire..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM3} \
+                            "ls -lh /tmp/${WAR_NAME}"
+
+                        echo "8. Installation du WAR..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM3} \
+                            "sudo cp /tmp/${WAR_NAME} ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+
+                        echo "9. Configuration propriétaire..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM3} \
+                            "sudo chown tomcat:tomcat ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+
+                        echo "10. Configuration permissions..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM3} \
+                            "sudo chmod 644 ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+
+                        echo "11. Vérification installation WAR..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM3} \
+                            "ls -lh ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+
+                        echo "12. Suppression WAR temporaire..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM3} \
+                            "sudo rm -f /tmp/${WAR_NAME}"
+
+                        echo "13. Démarrage Tomcat VM3..."
+
+                        ssh -o StrictHostKeyChecking=no \
+                            ${DEPLOY_USER}@${VM3} \
+                            "sudo systemctl start tomcat10"
+
+                        echo "14. Attente du démarrage de Tomcat VM3..."
+
+                        for i in $(seq 1 24); do
+
+                            if ssh -o StrictHostKeyChecking=no \
+                                ${DEPLOY_USER}@${VM3} \
+                                "systemctl is-active --quiet tomcat10"; then
+
+                                echo "Tomcat VM3 = ACTIVE"
+
+                                break
+                            fi
+
+                            echo "Tomcat VM3 pas encore actif... tentative $i/24"
+
+                            sleep 5
+
+                            if [ "$i" -eq 24 ]; then
+
+                                echo "ERREUR : Tomcat VM3 ne démarre pas !"
+
+                                ssh -o StrictHostKeyChecking=no \
+                                    ${DEPLOY_USER}@${VM3} \
+                                    "sudo systemctl status tomcat10 --no-pager || true"
+
+                                exit 1
+                            fi
+                        done
+
+                        echo "15. Attente du port 8080 VM3..."
+
+                        for i in $(seq 1 24); do
+
+                            if ssh -o StrictHostKeyChecking=no \
+                                ${DEPLOY_USER}@${VM3} \
+                                "ss -lnt | grep -q ':8080 '"; then
+
+                                echo "Port 8080 VM3 = OUVERT"
+
+                                break
+                            fi
+
+                            echo "Port 8080 VM3 pas encore disponible... tentative $i/24"
+
+                            sleep 5
+
+                            if [ "$i" -eq 24 ]; then
+
+                                echo "ERREUR : port 8080 VM3 indisponible !"
+
+                                ssh -o StrictHostKeyChecking=no \
+                                    ${DEPLOY_USER}@${VM3} \
+                                    "ss -lntp | grep 8080 || true"
+
+                                ssh -o StrictHostKeyChecking=no \
+                                    ${DEPLOY_USER}@${VM3} \
+                                    "sudo systemctl status tomcat10 --no-pager || true"
+
+                                ssh -o StrictHostKeyChecking=no \
+                                    ${DEPLOY_USER}@${VM3} \
+                                    "sudo tail -n 100 ${TOMCAT_HOME}/logs/catalina.out || true"
+
+                                exit 1
+                            fi
+                        done
+
+                        echo "======================================"
+                        echo " PRODUCTION VM3 DEMARREE"
+                        echo "======================================"
+                    '''
+                }
+            }
+        }
+
+
+        /*
+         * =========================================================
+         * TEST PRODUCTION VM3
+         * =========================================================
+         */
+        stage('Test PRODUCTION VM3') {
+            steps {
+
+                echo '=== TEST PRODUCTION VM3 ==='
+
+                sh '''
+                    set -e
+
+                    echo "======================================"
+                    echo " TEST HTTP PRODUCTION VM3"
+                    echo "======================================"
+
+                    HTTP_CODE="000"
+
+                    for i in $(seq 1 24); do
+
+                        HTTP_CODE=$(curl -s \
+                            -o /dev/null \
+                            -w "%{http_code}" \
+                            --connect-timeout 5 \
+                            --max-time 10 \
+                            http://${VM3}:8080/${APP_NAME}/ || true)
+
+                        echo "Tentative HTTP VM3 $i/24 : HTTP = ${HTTP_CODE}"
+
+                        if [ "$HTTP_CODE" = "200" ]; then
+
+                            echo "======================================"
+                            echo " PRODUCTION VM3 OK"
+                            echo " HTTP = 200"
+                            echo "======================================"
+
+                            break
+                        fi
+
+                        if [ "$i" -eq 24 ]; then
+
+                            echo "======================================"
+                            echo " ERREUR : PRODUCTION VM3 KO"
+                            echo " HTTP = ${HTTP_CODE}"
+                            echo "======================================"
+
+                            echo "Diagnostic VM3..."
+
+                            ssh -o StrictHostKeyChecking=no \
+                                ${DEPLOY_USER}@${VM3} \
+                                "sudo systemctl status tomcat10 --no-pager || true"
+
+                            ssh -o StrictHostKeyChecking=no \
+                                ${DEPLOY_USER}@${VM3} \
+                                "ss -lntp | grep 8080 || true"
+
+                            ssh -o StrictHostKeyChecking=no \
+                                ${DEPLOY_USER}@${VM3} \
+                                "sudo tail -n 100 ${TOMCAT_HOME}/logs/catalina.out || true"
+
+                            exit 1
+                        fi
+
+                        sleep 5
+                    done
                 '''
             }
         }
@@ -349,77 +595,35 @@ stages {
 
 
     /*
-     * =========================================================
-     * TEST PRODUCTION VM3
-     * =========================================================
+     * =============================================================
+     * POST ACTIONS
+     * =============================================================
      */
-    stage('Test PRODUCTION VM3') {
-        steps {
+    post {
 
-            echo '=== TEST PRODUCTION VM3 ==='
+        success {
 
-            sh '''
-                set -e
+            echo '======================================'
+            echo '       CI/CD TERMINE AVEC SUCCES'
+            echo '======================================'
+            echo ' PRE-PROD VM2       : OK'
+            echo ' TEST PRE-PROD      : HTTP 200'
+            echo ' PRODUCTION VM3     : OK'
+            echo ' TEST PRODUCTION    : HTTP 200'
+            echo '======================================'
+            echo ' Application déployée avec succès.'
+            echo '======================================'
+        }
 
-                echo "Test HTTP de l'application VM3..."
+        failure {
 
-                HTTP_CODE=$(curl -s -o /dev/null \
-                    -w "%{http_code}" \
-                    --max-time 15 \
-                    http://${VM3}:8080/${APP_NAME}/)
-
-                echo "HTTP VM3 = ${HTTP_CODE}"
-
-                if [ "$HTTP_CODE" != "200" ]; then
-
-                    echo "======================================"
-                    echo " ERREUR : PRODUCTION VM3 KO"
-                    echo " HTTP CODE = ${HTTP_CODE}"
-                    echo "======================================"
-
-                    exit 1
-                fi
-
-                echo "======================================"
-                echo " PRODUCTION VM3 OK"
-                echo " HTTP = 200"
-                echo "======================================"
-            '''
+            echo '======================================'
+            echo '           CI/CD ECHOUE'
+            echo '======================================'
+            echo ' Vérifiez le stage qui a échoué.'
+            echo ' La production est déployée uniquement'
+            echo ' si le test PRE-PROD est réussi.'
+            echo '======================================'
         }
     }
-}
-
-
-/*
- * =============================================================
- * POST ACTIONS
- * =============================================================
- */
-post {
-
-    success {
-
-        echo '======================================'
-        echo '       CI/CD TERMINE AVEC SUCCES'
-        echo '======================================'
-        echo ' PRE-PROD VM2       : OK'
-        echo ' TEST PRE-PROD      : HTTP 200'
-        echo ' PRODUCTION VM3     : OK'
-        echo ' TEST PRODUCTION    : HTTP 200'
-        echo '======================================'
-        echo ' Application déployée avec succès.'
-        echo '======================================'
-    }
-
-    failure {
-
-        echo '======================================'
-        echo '           CI/CD ECHOUE'
-        echo '======================================'
-        echo ' Vérifiez le stage qui a échoué.'
-        echo ' La production est déployée uniquement'
-        echo ' si le test PRE-PROD est réussi.'
-        echo '======================================'
-    }
-}
 }
