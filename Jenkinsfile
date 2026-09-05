@@ -127,13 +127,38 @@ pipeline {
                             ${DEPLOY_USER}@${VM2} \
                             "sudo systemctl stop tomcat10 || true"
 
-                        echo "3. Vérification arrêt Tomcat..."
+                        echo "3. Attente arrêt complet de Tomcat VM2..."
 
-                        ssh -o StrictHostKeyChecking=no \
-                            ${DEPLOY_USER}@${VM2} \
-                            "systemctl is-active --quiet tomcat10 && echo 'Tomcat encore actif' || echo 'Tomcat arrêté'"
+                        for i in $(seq 1 12); do
 
-                        echo "4. Suppression ancienne application..."
+                            if ssh -o StrictHostKeyChecking=no \
+                                ${DEPLOY_USER}@${VM2} \
+                                "systemctl is-active --quiet tomcat10"; then
+
+                                echo "Tomcat VM2 encore actif... tentative $i/12"
+
+                                sleep 2
+
+                            else
+
+                                echo "Tomcat VM2 = ARRETE"
+
+                                break
+                            fi
+
+                            if [ "$i" -eq 12 ]; then
+
+                                echo "ERREUR : Tomcat VM2 ne s'arrête pas correctement."
+
+                                ssh -o StrictHostKeyChecking=no \
+                                    ${DEPLOY_USER}@${VM2} \
+                                    "sudo systemctl status tomcat10 --no-pager || true"
+
+                                exit 1
+                            fi
+                        done
+
+                        echo "4. Suppression ancienne application VM2..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM2} \
@@ -143,7 +168,7 @@ pipeline {
                             ${DEPLOY_USER}@${VM2} \
                             "sudo rm -f ${TOMCAT_HOME}/webapps/${WAR_NAME}"
 
-                        echo "5. Suppression ancien WAR temporaire..."
+                        echo "5. Suppression ancien WAR temporaire VM2..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM2} \
@@ -155,37 +180,37 @@ pipeline {
                             target/${WAR_NAME} \
                             ${DEPLOY_USER}@${VM2}:/tmp/${WAR_NAME}
 
-                        echo "7. Vérification du WAR temporaire..."
+                        echo "7. Vérification du WAR temporaire VM2..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM2} \
                             "ls -lh /tmp/${WAR_NAME}"
 
-                        echo "8. Installation du WAR..."
+                        echo "8. Installation du WAR VM2..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM2} \
                             "sudo cp /tmp/${WAR_NAME} ${TOMCAT_HOME}/webapps/${WAR_NAME}"
 
-                        echo "9. Configuration propriétaire..."
+                        echo "9. Configuration propriétaire VM2..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM2} \
                             "sudo chown tomcat:tomcat ${TOMCAT_HOME}/webapps/${WAR_NAME}"
 
-                        echo "10. Configuration permissions..."
+                        echo "10. Configuration permissions VM2..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM2} \
                             "sudo chmod 644 ${TOMCAT_HOME}/webapps/${WAR_NAME}"
 
-                        echo "11. Vérification installation WAR..."
+                        echo "11. Vérification installation WAR VM2..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM2} \
-                            "ls -lh ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+                            "sudo ls -lh ${TOMCAT_HOME}/webapps/${WAR_NAME}"
 
-                        echo "12. Suppression WAR temporaire..."
+                        echo "12. Suppression WAR temporaire VM2..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM2} \
@@ -197,7 +222,7 @@ pipeline {
                             ${DEPLOY_USER}@${VM2} \
                             "sudo systemctl start tomcat10"
 
-                        echo "14. Attente du démarrage de Tomcat..."
+                        echo "14. Attente démarrage Tomcat VM2..."
 
                         for i in $(seq 1 24); do
 
@@ -216,11 +241,15 @@ pipeline {
 
                             if [ "$i" -eq 24 ]; then
 
-                                echo "ERREUR : Tomcat VM2 ne démarre pas !"
+                                echo "ERREUR : Tomcat VM2 ne démarre pas."
 
                                 ssh -o StrictHostKeyChecking=no \
                                     ${DEPLOY_USER}@${VM2} \
                                     "sudo systemctl status tomcat10 --no-pager || true"
+
+                                ssh -o StrictHostKeyChecking=no \
+                                    ${DEPLOY_USER}@${VM2} \
+                                    "sudo tail -n 100 ${TOMCAT_HOME}/logs/catalina.out || true"
 
                                 exit 1
                             fi
@@ -245,7 +274,7 @@ pipeline {
 
                             if [ "$i" -eq 24 ]; then
 
-                                echo "ERREUR : port 8080 VM2 indisponible !"
+                                echo "ERREUR : port 8080 VM2 indisponible."
 
                                 ssh -o StrictHostKeyChecking=no \
                                     ${DEPLOY_USER}@${VM2} \
@@ -264,7 +293,7 @@ pipeline {
                         done
 
                         echo "======================================"
-                        echo " PRE-PROD VM2 DEMARREE"
+                        echo " VM2 PRE-PROD DEPLOYEE"
                         echo "======================================"
                     '''
                 }
@@ -362,7 +391,7 @@ pipeline {
                         echo " DEPLOIEMENT PRODUCTION VM3"
                         echo "======================================"
 
-                        echo "PRE-PROD VM2 validée."
+                        echo "PRE-PROD VM2 validée avec HTTP 200."
                         echo "Déploiement autorisé vers VM3."
 
                         echo "1. Vérification connexion VM3..."
@@ -377,13 +406,38 @@ pipeline {
                             ${DEPLOY_USER}@${VM3} \
                             "sudo systemctl stop tomcat10 || true"
 
-                        echo "3. Vérification arrêt Tomcat VM3..."
+                        echo "3. Attente arrêt complet de Tomcat VM3..."
 
-                        ssh -o StrictHostKeyChecking=no \
-                            ${DEPLOY_USER}@${VM3} \
-                            "systemctl is-active --quiet tomcat10 && echo 'Tomcat encore actif' || echo 'Tomcat arrêté'"
+                        for i in $(seq 1 12); do
 
-                        echo "4. Suppression ancienne application..."
+                            if ssh -o StrictHostKeyChecking=no \
+                                ${DEPLOY_USER}@${VM3} \
+                                "systemctl is-active --quiet tomcat10"; then
+
+                                echo "Tomcat VM3 encore actif... tentative $i/12"
+
+                                sleep 2
+
+                            else
+
+                                echo "Tomcat VM3 = ARRETE"
+
+                                break
+                            fi
+
+                            if [ "$i" -eq 12 ]; then
+
+                                echo "ERREUR : Tomcat VM3 ne s'arrête pas correctement."
+
+                                ssh -o StrictHostKeyChecking=no \
+                                    ${DEPLOY_USER}@${VM3} \
+                                    "sudo systemctl status tomcat10 --no-pager || true"
+
+                                exit 1
+                            fi
+                        done
+
+                        echo "4. Suppression ancienne application VM3..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM3} \
@@ -393,7 +447,7 @@ pipeline {
                             ${DEPLOY_USER}@${VM3} \
                             "sudo rm -f ${TOMCAT_HOME}/webapps/${WAR_NAME}"
 
-                        echo "5. Suppression ancien WAR temporaire..."
+                        echo "5. Suppression ancien WAR temporaire VM3..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM3} \
@@ -405,37 +459,37 @@ pipeline {
                             target/${WAR_NAME} \
                             ${DEPLOY_USER}@${VM3}:/tmp/${WAR_NAME}
 
-                        echo "7. Vérification du WAR temporaire..."
+                        echo "7. Vérification du WAR temporaire VM3..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM3} \
                             "ls -lh /tmp/${WAR_NAME}"
 
-                        echo "8. Installation du WAR..."
+                        echo "8. Installation du WAR VM3..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM3} \
                             "sudo cp /tmp/${WAR_NAME} ${TOMCAT_HOME}/webapps/${WAR_NAME}"
 
-                        echo "9. Configuration propriétaire..."
+                        echo "9. Configuration propriétaire VM3..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM3} \
                             "sudo chown tomcat:tomcat ${TOMCAT_HOME}/webapps/${WAR_NAME}"
 
-                        echo "10. Configuration permissions..."
+                        echo "10. Configuration permissions VM3..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM3} \
                             "sudo chmod 644 ${TOMCAT_HOME}/webapps/${WAR_NAME}"
 
-                        echo "11. Vérification installation WAR..."
+                        echo "11. Vérification installation WAR VM3..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM3} \
-                            "ls -lh ${TOMCAT_HOME}/webapps/${WAR_NAME}"
+                            "sudo ls -lh ${TOMCAT_HOME}/webapps/${WAR_NAME}"
 
-                        echo "12. Suppression WAR temporaire..."
+                        echo "12. Suppression WAR temporaire VM3..."
 
                         ssh -o StrictHostKeyChecking=no \
                             ${DEPLOY_USER}@${VM3} \
@@ -447,7 +501,7 @@ pipeline {
                             ${DEPLOY_USER}@${VM3} \
                             "sudo systemctl start tomcat10"
 
-                        echo "14. Attente du démarrage de Tomcat VM3..."
+                        echo "14. Attente démarrage Tomcat VM3..."
 
                         for i in $(seq 1 24); do
 
@@ -466,11 +520,15 @@ pipeline {
 
                             if [ "$i" -eq 24 ]; then
 
-                                echo "ERREUR : Tomcat VM3 ne démarre pas !"
+                                echo "ERREUR : Tomcat VM3 ne démarre pas."
 
                                 ssh -o StrictHostKeyChecking=no \
                                     ${DEPLOY_USER}@${VM3} \
                                     "sudo systemctl status tomcat10 --no-pager || true"
+
+                                ssh -o StrictHostKeyChecking=no \
+                                    ${DEPLOY_USER}@${VM3} \
+                                    "sudo tail -n 100 ${TOMCAT_HOME}/logs/catalina.out || true"
 
                                 exit 1
                             fi
@@ -495,7 +553,7 @@ pipeline {
 
                             if [ "$i" -eq 24 ]; then
 
-                                echo "ERREUR : port 8080 VM3 indisponible !"
+                                echo "ERREUR : port 8080 VM3 indisponible."
 
                                 ssh -o StrictHostKeyChecking=no \
                                     ${DEPLOY_USER}@${VM3} \
@@ -514,7 +572,7 @@ pipeline {
                         done
 
                         echo "======================================"
-                        echo " PRODUCTION VM3 DEMARREE"
+                        echo " VM3 PRODUCTION DEPLOYEE"
                         echo "======================================"
                     '''
                 }
@@ -606,12 +664,14 @@ pipeline {
             echo '======================================'
             echo '       CI/CD TERMINE AVEC SUCCES'
             echo '======================================'
-            echo ' PRE-PROD VM2       : OK'
-            echo ' TEST PRE-PROD      : HTTP 200'
-            echo ' PRODUCTION VM3     : OK'
-            echo ' TEST PRODUCTION    : HTTP 200'
+            echo ' BUILD MAVEN         : OK'
+            echo ' WAR                 : OK'
+            echo ' PRE-PROD VM2        : OK'
+            echo ' TEST VM2            : HTTP 200'
+            echo ' PRODUCTION VM3      : OK'
+            echo ' TEST VM3            : HTTP 200'
             echo '======================================'
-            echo ' Application déployée avec succès.'
+            echo ' APPLICATION DEPLOYEE'
             echo '======================================'
         }
 
@@ -621,8 +681,8 @@ pipeline {
             echo '           CI/CD ECHOUE'
             echo '======================================'
             echo ' Vérifiez le stage qui a échoué.'
-            echo ' La production est déployée uniquement'
-            echo ' si le test PRE-PROD est réussi.'
+            echo ' La production VM3 est déployée'
+            echo ' uniquement si VM2 retourne HTTP 200.'
             echo '======================================'
         }
     }
